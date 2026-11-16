@@ -15,7 +15,7 @@ alwaysApply: true
 
 App du lịch mobile cho công ty **BenThanh Tourist**.
 
-- **Framework**: Expo SDK 54 + React Native 0.81.5 + Expo Router 6
+- **Framework**: Expo SDK 58 + React Native 0.88 + React 19.3 + Expo Router 58 (nâng từ SDK 57 ngày 2026-10-29)
 - **Styling**: NativeWind (Tailwind CSS v3) + font Rubik
 - **Bundle ID**: `com.benthanh.tourist`
 - **Brand color**: `#D0021B` (đỏ), dark variant `#B30118`
@@ -44,6 +44,11 @@ App du lịch mobile cho công ty **BenThanh Tourist**.
 ThemeProvider → AuthProvider → NotificationProvider → ChatbotProvider → GuideProvider → Stack + ChatbotHost + ProfileCompletionPrompt (+ GuideOverlay khi đang hướng dẫn)
 ```
 
-## Lưu ý Expo SDK 54
+## Lưu ý Expo SDK 58
 
-Luôn tra docs tại https://docs.expo.dev/versions/v54.0.0/ trước khi dùng API Expo mới. SDK có thể đã thay đổi so với các phiên bản cũ.
+Luôn tra docs tại https://docs.expo.dev/versions/v58.0.0/ trước khi dùng API Expo mới. SDK có thể đã thay đổi so với các phiên bản cũ.
+
+- **Ref của component RN** dùng kiểu instance, không dùng tên component: `useRef<ScrollViewInstance>`, `useRef<TextInputInstance>`, View để đo → `HostInstance`, `ViewToken` → `ListViewToken` (`import type { ... } from "react-native"`).
+- `ListFooterComponent`/`ListEmptyComponent` không nhận `null` → dùng `undefined`.
+- Thanh tab tự vẽ (`tabBar` ở `(tabs)/_layout.tsx`): props là `emitter` + `navigateToTab(route.key)`, **không còn** `navigation`.
+- Cài gói Expo mới: `npx expo install <gói> -- --legacy-peer-deps` (xung đột peer tuỳ chọn `@expo/ui` của `expo-router`).

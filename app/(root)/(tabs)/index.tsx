@@ -33,6 +33,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import DatePickerCalendar from "@/components/tour/DatePickerCalendar";
 
 /** Vertical sections rendered below the hot-tour carousel, in order. */
@@ -48,7 +49,7 @@ export default function HomeScreen() {
   const { sections, loading, refreshing, onRefresh } = useHomeTours();
   const onScroll = useHideOnScroll();
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const scrollYRef = useRef(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const chatbotLift = useChatbotLift();

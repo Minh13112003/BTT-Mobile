@@ -20,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { TourHero } from "@/components/tour/TourHero";
 import { useChatbotLift } from "@/components/chatbot/ChatbotFloatingButton";
 import ZaloFloatingButton from "@/components/ZaloFloatingButton";
@@ -92,11 +93,13 @@ interface BookingDetail {
 }
 
 const MAP_STATUS_VN: Record<string, string> = {
-  PENDING: "Chờ xử lý",
+  // Khớp backend common/app-booking.ts TRANG_THAI_DON (chủ dự án chốt 2026-11-16)
+  PENDING: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
+  DEPOSITED: "Đã cọc",
   PAID: "Đã thanh toán",
-  ONGOING: "Đang diễn ra",
-  COMPLETED: "Đã hoàn thành",
+  ONGOING: "Đang đi tour",
+  COMPLETED: "Hoàn thành",
   CANCELLED: "Đã hủy",
   REFUNDED: "Đã hoàn tiền",
 };
@@ -108,7 +111,7 @@ export default function DetailTourScreen() {
   const isDark = theme === "dark";
   const insets = useSafeAreaInsets();
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const chatbotLift = useChatbotLift();
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
@@ -231,7 +234,8 @@ export default function DetailTourScreen() {
       case "Đã thanh toán":
       case "Thành công":
       case "Đã xác nhận":
-      case "Đã hoàn thành":
+      case "Đã cọc":
+      case "Hoàn thành":
         return {
           bg: isDark
             ? "bg-green-950/40 border-green-800"
@@ -239,9 +243,9 @@ export default function DetailTourScreen() {
           text: isDark ? "text-green-400" : "text-green-600",
           icon: "checkmark-circle-outline" as const,
         };
-      case "Chờ xử lý":
+      case "Chờ xác nhận":
       case "Chờ thanh toán":
-      case "Đang diễn ra":
+      case "Đang đi tour":
         return {
           bg: isDark
             ? "bg-amber-950/40 border-amber-800"

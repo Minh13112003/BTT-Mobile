@@ -58,7 +58,7 @@ export const GUIDE_STEPS: Record<GuideTab, GuideStep[]> = {
   ],
   notifications: [
     { keys: ["notifications.item"], radius: 24, title: "Thông báo", body: "Chấm đỏ là thông báo chưa đọc. Chạm vào để mở đơn hàng hoặc tour liên quan." },
-    { keys: ["notifications.more"], radius: 12, title: "Xem thêm", body: "Nội dung dài chỉ hiện 4 dòng. Bấm Xem thêm để đọc hết." },
+    { keys: ["notifications.more"], radius: 12, title: "Xem thêm", body: "Thông báo dài sẽ được thu gọn. Bấm Xem thêm để đọc đầy đủ nội dung." },
     { keys: ["notifications.readall"], radius: 24, title: "Đọc tất cả", body: "Đánh dấu mọi thông báo là đã đọc." },
   ],
   profile: [

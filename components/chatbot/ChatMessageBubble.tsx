@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
-import { Linking, Text, TouchableOpacity, View } from "react-native";
+import React, { Fragment, useState } from "react";
+import { Image, Linking, Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
 import ChatTourCard from "@/components/chatbot/ChatTourCard";
 import { FONT_SIZE } from "@/constants/typography";
 import type { ChatMessage } from "@/context/Chatbot_Context";
@@ -24,6 +24,7 @@ interface Props {
 
 export default function ChatMessageBubble({ message, isDark, onTourPress, onRetry, canRetry, onAction, onOpenBooking, canAct }: Props) {
   const text = isDark ? "#E8EAF0" : "#1A1A2E";
+  const [imageOpen, setImageOpen] = useState(false);
 
   if (message.role === "system") {
     return (
@@ -103,8 +104,29 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
         borderColor: border,
       }}
     >
+      {message.fromStaff ? (
+        <Text style={{ fontSize: 12, fontWeight: "700", marginBottom: 2, color: isDark ? "#FF9AA2" : "#B30118" }}>Nhân viên BenThanh Tourist</Text>
+      ) : null}
       {message.text ? (
         <Text style={{ fontSize: FONT_SIZE.xxs, lineHeight: 24, color: textColor }}>{message.text}</Text>
+      ) : null}
+      {message.attachment?.type.startsWith("image/") ? (
+        <>
+          <TouchableOpacity onPress={() => setImageOpen(true)} accessibilityLabel={`Xem ảnh ${message.attachment.name}`}>
+            <Image source={{ uri: message.attachment.url }} resizeMode="contain" className="mt-2 h-44 w-56 rounded-xl" />
+          </TouchableOpacity>
+          <Modal visible={imageOpen} transparent onRequestClose={() => setImageOpen(false)}>
+            <Pressable onPress={() => setImageOpen(false)} className="flex-1 justify-center bg-black/90 p-4">
+              <Image source={{ uri: message.attachment.url }} resizeMode="contain" className="h-[85%] w-full" />
+              <Text className="text-center text-white">Đóng</Text>
+            </Pressable>
+          </Modal>
+        </>
+      ) : null}
+      {message.attachment?.type === "application/pdf" ? (
+        <TouchableOpacity onPress={() => Linking.openURL(message.attachment!.url).catch(() => {})} className={`mt-2 rounded-xl p-2.5 ${isDark ? "bg-slate-800" : "bg-slate-100"}`}>
+          <Text style={{ color: textColor }}>PDF · {message.attachment.name} · {(message.attachment.size / 1024 / 1024).toFixed(1)} MB</Text>
+        </TouchableOpacity>
       ) : null}
 
       {isError && message.retryText && canRetry ? (
@@ -188,8 +210,28 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
 
       {tours.length > 0 ? (
         <View style={{ gap: 8, marginTop: 10 }}>
-          {tours.map((tour) => (
-            <ChatTourCard key={`${tour.id}-${tour.tour_key}`} tour={tour} isDark={isDark} onPress={onTourPress} />
+          {tours.map((tour, index) => (
+            <Fragment key={`${tour.id}-${tour.tour_key}`}>
+              {tour.phan_cach_truoc ? (
+                <View style={{ gap: 8, marginTop: index > 0 ? 6 : 0 }}>
+                  {index > 0 ? <View style={{ height: 1, backgroundColor: isDark ? "#3A4152" : "#D5D8E0" }} /> : null}
+                  <Text style={{ fontSize: FONT_SIZE.xxs, lineHeight: 20, fontWeight: "700", color: isDark ? "#C4C9D6" : "#555B6A" }}>
+                    {tour.phan_cach_truoc}
+                  </Text>
+                </View>
+              ) : null}
+              <ChatTourCard
+                tour={tour}
+                isDark={isDark}
+                onPress={onTourPress}
+                bookingDisabled={!canAct || !!message.answered}
+                onBook={(selectedTour) => onAction(
+                  { id: `tour:${selectedTour.tour_key}` },
+                  `Tôi muốn đặt tour ${selectedTour.ten}`,
+                  message.id,
+                )}
+              />
+            </Fragment>
           ))}
           <Text style={{ marginTop: 1, fontSize: FONT_SIZE.xxs, lineHeight: 22, color: isDark ? "#8A92A6" : "#8A8E9A" }}>
             Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour.

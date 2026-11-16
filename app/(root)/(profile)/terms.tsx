@@ -219,7 +219,7 @@ export default function TermsScreen() {
               Giảm {t.percent}
             </Text>
             <Text className={textMuted} style={{ fontSize: FONT_SIZE.xxs }}>
-              tối đa {t.perYear}/năm
+              tối đa {t.perMonth}/tháng
             </Text>
           </View>
         </View>

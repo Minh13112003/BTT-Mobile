@@ -257,6 +257,8 @@ export function ScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
 
   if (!plans?.length) return null;
   const plan = plans[Math.min(index, count - 1)];
+  const isFirst = index <= 0;
+  const isLast = index >= count - 1;
   const label = (p: TourPlanLaravel, i: number) => `Ngày ${p.day || i + 1}`;
   const meals = (plan.eats ?? []).map((s) => EAT_LABELS[s] ?? s);
   const vehicles = (plan.main_vehicles ?? []).map((s) => VEHICLE_LABELS[s] ?? s);
@@ -309,10 +311,14 @@ export function ScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
 
       {count > 1 && (
         <div className="flex" style={{ gap: 10, marginTop: 12 }}>
+          {/* Hết ngày thì khoá nút (không quay vòng từ ngày đầu sang ngày cuối và ngược lại). */}
           <button
-            onClick={() => setIndex((i) => (i - 1 + count) % count)}
+            disabled={isFirst}
+            onClick={() => setIndex((i) => Math.max(0, i - 1))}
             className="flex-1 font-bold"
             style={{
+              opacity: isFirst ? 0.4 : 1,
+              cursor: isFirst ? "default" : "pointer",
               minHeight: 44,
               borderRadius: 14,
               border: `1px solid ${palette.border}`,
@@ -324,9 +330,12 @@ export function ScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
             ‹ Ngày trước
           </button>
           <button
-            onClick={() => setIndex((i) => (i + 1) % count)}
+            disabled={isLast}
+            onClick={() => setIndex((i) => Math.min(count - 1, i + 1))}
             className="flex-1 font-bold"
             style={{
+              opacity: isLast ? 0.4 : 1,
+              cursor: isLast ? "default" : "pointer",
               minHeight: 44,
               borderRadius: 14,
               border: `1px solid ${isDark ? "#F87171" : palette.brand}`,

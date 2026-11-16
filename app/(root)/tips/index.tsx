@@ -327,7 +327,7 @@ export default function TipsScreen() {
                 </Text>
               </View>
             }
-            ListFooterComponent={tips.length > 0 ? <Footer /> : null}
+            ListFooterComponent={tips.length > 0 ? <Footer /> : undefined}
           />
         )}
       </LinearGradient>

@@ -21,7 +21,7 @@ export function formatChatDuration(days: number): string {
   return `${days} ngày ${Math.max(days - 1, 0)} đêm`;
 }
 
-/** Thẻ tour trong khung chat: ảnh vuông 64px, tên, "X ngày Y đêm · Khởi hành dd/mm/yyyy", giá, nhãn số chỗ. */
+/** Thẻ tour trong khung chat: ảnh vuông 64px (nhãn thời lượng "XNYĐ"), tên, "Khởi hành dd/mm/yyyy", giá, nhãn số chỗ. */
 export default function ChatTourCard({
   tour,
   isDark,
@@ -33,7 +33,9 @@ export default function ChatTourCard({
 }) {
   const date = firstDepartureDate(tour.ngay_khoi_hanh);
   const duration = formatChatDuration(tour.so_ngay);
-  const meta = [duration, date ? `Khởi hành ${toDisplayDate(date)}` : ""].filter(Boolean).join(" · ");
+  // Một dòng không đủ chỗ cho cả thời lượng lẫn ngày → ưu tiên ngày, thời lượng rút gọn đặt trên ảnh.
+  const meta = date ? `Khởi hành ${toDisplayDate(date)}` : duration;
+  const durationBadge = date && duration ? `${tour.so_ngay}N${tour.so_ngay - 1}Đ` : "";
   const seats = tour.so_cho_con;
   const lowSeats = seats <= 5;
   const seatText = seats <= 0 ? "Hết chỗ" : `Còn ${seats} chỗ`;
@@ -78,6 +80,24 @@ export default function ChatTourCard({
         }}
       >
         {tour.anh ? <img src={tour.anh} alt="" loading="lazy" style={{ width: 64, height: 64, objectFit: "cover" }} /> : null}
+        {durationBadge ? (
+          <span
+            className="font-bold"
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              textAlign: "center",
+              whiteSpace: "nowrap",
+              fontSize: FONT_SIZE.xxs,
+              color: "#FFFFFF",
+              background: "rgba(0,0,0,0.6)",
+            }}
+          >
+            {durationBadge}
+          </span>
+        ) : null}
       </div>
       <div className="flex-1 min-w-0" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 3 }}>
         <span

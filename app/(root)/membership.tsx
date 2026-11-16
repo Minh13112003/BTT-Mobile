@@ -22,8 +22,9 @@ import {
   Text,
   TouchableOpacity,
   View,
-  ViewToken,
+  ListViewToken,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Defs,
@@ -121,7 +122,7 @@ export default function MembershipScreen() {
   const currentTier = getTier(points);
   const insets = useSafeAreaInsets();
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const chatbotLift = useChatbotLift();
 
@@ -140,7 +141,7 @@ export default function MembershipScreen() {
   };
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       if (viewableItems[0]?.index != null) {
         setViewedIdx(viewableItems[0].index);
       }
@@ -491,11 +492,8 @@ const PROGRESS_COLORS: Record<string, [string, string]> = {
   Ruby: ["#FFAAAA", "#FF3050"],
 };
 
-const compact = (n: number) => {
-  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)} triệu`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return String(n);
-};
+/** Điểm hạng (1.000 đ = 1 điểm). */
+const compact = (n: number) => n.toLocaleString("vi-VN");
 
 // Tier-specific card backgrounds (same palette as MembershipBanner TIERS)
 const CARD_BG: Record<string, readonly [string, string]> = {
@@ -632,7 +630,7 @@ export function RedesignedMembershipBanner({
 
   const progressLeft =
     next != null
-      ? `${compact(earnedPoints)} / ${compact(next)} đ`
+      ? `${compact(earnedPoints)} / ${compact(next)} điểm`
       : "Hạng cao nhất ✦";
 
   const cardBg = CARD_BG[tier.name] ?? CARD_BG["Bạc"];

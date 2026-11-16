@@ -78,18 +78,18 @@ Response mẫu đầy đủ + phân tích khác biệt với NestJS: xem `docs/l
 
 | Domain | Backend hiện tại | Ghi chú |
 |---|---|---|
-| Auth | NestJS | Chưa migrate |
-| User/Profile | NestJS | Chưa migrate |
-| Booking | NestJS (+ snapshot Laravel) | Vẫn tạo booking qua NestJS `POST /api/v1/bookings`. **DEMO (branch `demo/laravel-booking`)**: khi đặt tour nguồn Laravel, app gửi thêm `{ source:"LARAVEL", tourKey, departureKey, departureDate, unitPrice }`; backend NestJS gọi `benthanhtourist.com/api/tour/item` lấy snapshot (tourName/code/image/days/nights/departurePlace/stockQty…) lưu vào `bookings`, `idTour`/`departureId` để null. `detailTour.tsx` đọc booking NestJS (số khách/giá/voucher/status/ngày KH) **và** gọi lại `getTourItemMapped(tourKey)` (Laravel) để render hero + lịch trình HTML + điều khoản. `history.tsx` chỉ dùng snapshot NestJS. Xem lưu ý `Departure` bên dưới |
-| Voucher | NestJS | Chưa migrate |
-| Tour (category + item + hot + list) | **Laravel** | `getPopularTours` **vẫn NestJS** (mode "popular", Laravel không có endpoint tương đương "bán chạy"). `getNewestTours` chỉ còn dùng nội bộ cho client-side date-filter trong `useTourSearch.ts`, không còn mode/section nào hiển thị "Tour mới nhất" (NestJS) nữa. Domestic/foreign/hot/upcoming (`useTourSearch.ts`), toàn bộ Tour Detail (`useTourDetail.ts`), và Home hot-carousel + "Tour sắp khởi hành" (`useHomeTours.ts`) đã sang Laravel |
+| Auth | **Trang quản trị chat** `/api/v1/app/auth` | 2026-11-16. Đăng nhập SĐT + mật khẩu do nhân viên cấp, không có đăng ký. Refresh token dùng một lần |
+| User/Profile | **Trang quản trị chat** `/api/v1/app/users/me` | 2026-11-16. Có `tier`, `fullName`, ảnh đại diện |
+| Booking | **Trang quản trị chat** `/api/v1/app/bookings` (từ 2026-11-16; ghi chú cũ bên phải là của NestJS) | Vẫn tạo booking qua NestJS `POST /api/v1/bookings`. **DEMO (branch `demo/laravel-booking`)**: khi đặt tour nguồn Laravel, app gửi thêm `{ source:"LARAVEL", tourKey, departureKey, departureDate, unitPrice }`; backend NestJS gọi `benthanhtourist.com/api/tour/item` lấy snapshot (tourName/code/image/days/nights/departurePlace/stockQty…) lưu vào `bookings`, `idTour`/`departureId` để null. `detailTour.tsx` đọc booking NestJS (số khách/giá/voucher/status/ngày KH) **và** gọi lại `getTourItemMapped(tourKey)` (Laravel) để render hero + lịch trình HTML + điều khoản. `history.tsx` chỉ dùng snapshot NestJS. Xem lưu ý `Departure` bên dưới |
+| Voucher | **Trang quản trị chat** `/api/v1/app/vouchers` | 2026-11-16. Cần đăng nhập, chỉ trả mã khách đang dùng được (đúng hạng, còn lượt tháng) |
+| Tour (category + item + hot + list) | **Laravel** | `getPopularTours` (từ 2026-11-16 hiện tour sắp khởi hành của Laravel; mọi hàm tour NestJS cũ trong `services/tour.ts` đã chuyển sang gọi Laravel) — trước đây vẫn NestJS (mode "popular", Laravel không có endpoint tương đương "bán chạy"). `getNewestTours` chỉ còn dùng nội bộ cho client-side date-filter trong `useTourSearch.ts`, không còn mode/section nào hiển thị "Tour mới nhất" (NestJS) nữa. Domestic/foreign/hot/upcoming (`useTourSearch.ts`), toàn bộ Tour Detail (`useTourDetail.ts`), và Home hot-carousel + "Tour sắp khởi hành" (`useHomeTours.ts`) đã sang Laravel |
 | Departure | **Laravel** (gộp vào Tour Detail) | Không còn endpoint `/departures/tour/:id` riêng — `DeparturePicker` nhận `departures` từ `tour.departures` (map từ `tour_days[]`). ⚠️ `getDeparturesByTour`/`getDepartureById` trong `services/departure.ts` không còn được gọi ở Detail nhưng vẫn tồn tại — kiểm tra `checkout.tsx`/booking flow trước khi xoá |
-| Notification | NestJS | Chưa migrate |
-| Referral | NestJS | Chưa migrate |
-| Feedback | NestJS | Chưa migrate |
+| Notification | **Trang quản trị chat** `/api/v1/app/notifications` | 2026-11-16. Tạo khi đơn đổi trạng thái, chưa có push |
+| Referral | Bỏ | Chủ dự án bỏ mã giới thiệu 2026-11-16 |
+| Feedback | **Trang quản trị chat** `/api/v1/app/feedbacks` | 2026-11-16 |
 | News (Blog) | **Laravel** | `getNews()` (Home carousel) chỉ lấy category `46` "Tin tức hoạt động công ty". Trang Tin tức (`app/(root)/news/index.tsx`) dùng 3 category cố định `46`/`44`/`8`, **KHÔNG còn chip "Tất cả"** (bỏ 2026-07-16, xem ghi chú bên dưới) — mặc định chọn category đầu tiên, mỗi chip phân trang thật (infinite scroll) qua `getBlogCategoryMapped()`. Chi tiết bài viết (`app/(root)/news/[id].tsx`) qua `getBlogItemMapped()`/`/api/blog/item`, badge category dùng tên thật (`categoryName`) thay vì enum cứng COMPANY/PROMOTION/DESTINATION/OTHER cũ |
-| Travel Tips | NestJS | Chưa migrate |
-| PIN | NestJS | Chưa migrate |
+| Travel Tips | **Laravel** (blog category 44 "Cẩm nang du lịch") | 2026-11-16, `services/tips.ts` |
+| PIN | **Trang quản trị chat** `/api/v1/app/users/me/pin*` | 2026-11-16 |
 
 > Cập nhật cột "Backend hiện tại" → `Laravel` khi domain đó đã chuyển xong và test ổn định. Khi toàn bộ bảng là `Laravel`, hỏi user có muốn xoá code NestJS (client + rule này) không.
 

@@ -5,7 +5,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   View,
-  ViewToken,
+  ListViewToken,
 } from "react-native";
 
 import { TourImage } from "@/components/tour/TourImage";
@@ -62,7 +62,7 @@ export function ImageCarousel({
   }, [scheduleNext, stopTimer]);
 
   const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       if (viewableItems.length > 0 && viewableItems[0].index != null) {
         setActiveIndex(viewableItems[0].index);
       }

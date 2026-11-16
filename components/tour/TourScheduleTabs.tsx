@@ -28,6 +28,8 @@ export function TourScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
   if (!plans?.length) return null;
 
   const plan = plans[Math.min(index, count - 1)];
+  const isFirst = index <= 0;
+  const isLast = index >= count - 1;
   const dayLabel = (p: TourPlanLaravel, i: number) => `Ngày ${p.day || i + 1}`;
   const meals = (plan.eats ?? []).map((slug) => EAT_LABELS[slug] ?? slug);
   const vehicles = (plan.main_vehicles ?? []).map((slug) => VEHICLE_LABELS[slug] ?? slug);
@@ -124,13 +126,16 @@ export function TourScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
 
       {count > 1 && (
         <View className="flex-row mt-3" style={{ gap: 10 }}>
+          {/* Hết ngày thì khoá nút (không quay vòng từ ngày đầu sang ngày cuối và ngược lại). */}
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => setIndex((i) => (i - 1 + count) % count)}
+            disabled={isFirst}
+            accessibilityState={{ disabled: isFirst }}
+            onPress={() => setIndex((i) => Math.max(0, i - 1))}
             className={`flex-1 rounded-2xl items-center justify-center flex-row border ${
               isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"
             }`}
-            style={{ minHeight: 44, gap: 4 }}
+            style={{ minHeight: 44, gap: 4, opacity: isFirst ? 0.4 : 1 }}
           >
             <Ionicons name="chevron-back" size={16} color={isDark ? "#CBD5E1" : "#334155"} />
             <Text style={{ fontSize: FONT_SIZE.card }} className={`font-bold ${isDark ? "text-slate-200" : "text-slate-700"}`}>
@@ -139,11 +144,13 @@ export function TourScheduleTabs({ plans }: { plans?: TourPlanLaravel[] }) {
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => setIndex((i) => (i + 1) % count)}
+            disabled={isLast}
+            accessibilityState={{ disabled: isLast }}
+            onPress={() => setIndex((i) => Math.min(count - 1, i + 1))}
             className={`flex-1 rounded-2xl items-center justify-center flex-row border ${
               isDark ? "bg-[#3A1D22] border-[#F87171]" : "bg-[#FFF6F7] border-[#D0021B]"
             }`}
-            style={{ minHeight: 44, gap: 4 }}
+            style={{ minHeight: 44, gap: 4, opacity: isLast ? 0.4 : 1 }}
           >
             <Text
               style={{ fontSize: FONT_SIZE.card }}

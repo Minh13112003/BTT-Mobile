@@ -80,9 +80,16 @@ useEffect(() => {
 
 ## Backend Chatbot (bttAI)
 
+> Bật/tắt ở app RN bằng cờ `CHATBOT_ENABLED` trong `constants/features.ts` (đang bật từ 2026-10-29).
+
 - Backend thứ 3 (FastAPI, repo `ChatBOT-BTT`, thư mục `D:\ChatBot`), địa chỉ trong `EXPO_PUBLIC_CHATBOT_URL` (Cloudflare Tunnel khi demo, đổi mỗi lần chạy lại → sửa `.env` + `npx expo start -c`).
 - `services/chatbot.ts`: axios riêng (timeout 30s), gắn `Authorization: Bearer <accessToken>` đọc từ SecureStore **mỗi request**, **không** refresh token — chatbot gọi lại NestJS `GET /users/me` để xác thực. 401 → "Phiên đăng nhập đã hết hạn" (không tự đăng xuất).
+- **Khi nào kèm thẻ tour** (`D:\ChatBot\rag.py`, 2026-11-03): câu hỏi quy trình/dịch vụ chung (`hoi_chung_ve_tour`) không nêu điểm đến/giá/thời gian → không kèm thẻ; hỏi cách đặt tour (`hoi_cach_dat_tour`) → câu viết sẵn `TRA_LOI_CACH_DAT_TOUR` (`rules.py`, không gọi Gemini, dẫn về đặt ngay trên app, không nhắc website/"gặp nhân viên"). Test: `tests/test_hoi_quy_trinh.py`.
+- **Đợt khởi hành đã qua tự ẩn** (2026-11-03): dữ liệu Chroma (`tour_db`) chỉ đổi khi chạy `python sync_tours.py` (chưa có lịch tự động), nên mọi chỗ đọc tour phải qua `rag.tat_ca_luot_con_han()` — so ngày với hôm nay lúc trả lời, không đọc thẳng `_collection.get()`. Giá/số chỗ/tour mới vẫn chỉ cập nhật khi đồng bộ lại. Test: `tests/test_an_luot_da_qua.py`.
+- **Tour gần đúng** (2026-11-03): không tour nào khớp đủ điều kiện cứng → `rag._tim_tour_gan_dung` nới dần (số ngày trước, dịp/tháng sau), **không bao giờ đổi điểm đến**, không nêu điểm đến thì giữ ít nhất 1 điều kiện; `main.tra_loi_gan_dung` trả câu viết sẵn "chưa có tour X nào … Bên mình có tour tương tự …" + thẻ tour, không gọi Gemini. Câu hỏi thủ tục ("… có cần visa không") không đi đường này. Test: `tests/test_tour_gan_dung.py`.
 - Hợp đồng `POST /chat`, `DELETE /chat/{id}`, `GET /health`: `docs/COLLAB.md`. Câu chặn spam trả 200 như `reply`; app nhận biết bằng `LIMIT_PHRASES` trong `Chatbot_Context.tsx` (đổi chữ ở `database.py` thì phải đổi theo).
+- **Nhân viên trả lời khách** (trang quản trị `D:\btt-chat-admin`, 2026-11-05): `getStaffUpdates` hỏi `GET /chat/updates` mỗi 5 giây khi khung chat đang mở, lưu `staffCursor` trong `chatbot:<userId>`; tin có `fromStaff` hiện nhãn "Nhân viên BenThanh Tourist". `POST /chat` trả `che_do: "STAFF"` và `reply` rỗng thì không vẽ bong bóng. Mini App làm y hệt trong `zalo-miniapp/src/context/ChatbotContext.tsx`. Bấm nút gửi kèm `action.label` để lịch sử bên trang quản trị đọc được khách đã chọn gì.
+- **File trong chat**: `getStaffUpdates` luôn gửi `tep=1`, lưu `attachment` của tin nhân viên cùng lịch sử 3 ngày. App và Mini App hiển thị ảnh/PDF trong bong bóng; `sendChatAttachment` gửi multipart tới `/chat/attachment`. Chỉ nhận JPG/PNG/WebP tối đa 10 MB hoặc PDF tối đa 20 MB; lỗi API 400/413/429/503 hiện nguyên `message`. App chọn ảnh bằng `expo-image-picker`, Mini App dùng `chooseImage` của `zmp-sdk`.
 
 ## Thân nhân & hành khách khi đặt tour
 

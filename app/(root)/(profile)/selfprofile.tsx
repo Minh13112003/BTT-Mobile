@@ -28,6 +28,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import type { HostInstance, ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 LogBox.ignoreLogs(["AxiosError"]);
@@ -131,9 +132,9 @@ export default function SelfProfileScreen() {
 
   // Bàn phím số tự vẽ (cùng kiểu bàn phím nhập PIN) cho các ô toàn số: ngày sinh, CCCD, ngày hết hạn hộ chiếu.
   const { height: windowHeight } = useWindowDimensions();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
-  const fieldRefs = useRef<Partial<Record<NumericField, View | null>>>({});
+  const fieldRefs = useRef<Partial<Record<NumericField, HostInstance | null>>>({});
   const [keypadField, setKeypadField] = useState<NumericField | null>(null);
   const [keypadHeight, setKeypadHeight] = useState(0);
 

@@ -4,6 +4,8 @@
  * Bước không có `keys` (lời chào) hiện thẻ giữa màn hình. Phần tử không có trên màn (vd chưa có thông báo
  * nào dài để hiện "Xem thêm") thì bước đó tự bỏ qua.
  */
+import { CHATBOT_ENABLED } from "@/constants/features";
+
 export type GuideTab = "home" | "search" | "history" | "notifications" | "profile";
 
 export type GuideStep = {
@@ -27,7 +29,14 @@ export const GUIDE_STEPS: Record<GuideTab, GuideStep[]> = {
     { keys: ["home.types"], radius: 20, title: "Loại tour", body: "Chạm vào một loại để xem các tour cùng chủ đề. Kéo ngang để xem thêm." },
     { keys: ["home.hot"], radius: 28, title: "Tour nổi bật", body: "Bấm Xem chi tiết để xem lịch trình, chọn ngày khởi hành và đặt tour." },
     { keys: ["home.news"], radius: 20, title: "Tin tức & cẩm nang", body: "Cuối trang chủ là tin hoạt động của công ty và cẩm nang du lịch." },
-    { keys: ["home.zalo", "home.bot"], radius: 32, title: "Hỗ trợ nhanh", body: "Nhắn tin với nhân viên qua Zalo, hoặc hỏi trợ lý bttAI để tìm và đặt tour." },
+    {
+      keys: ["home.zalo", "home.bot"],
+      radius: 32,
+      title: "Hỗ trợ nhanh",
+      body: CHATBOT_ENABLED
+        ? "Nhắn tin với nhân viên qua Zalo, hoặc hỏi trợ lý bttAI để tìm và đặt tour."
+        : "Nhắn tin với nhân viên qua Zalo để được tư vấn và đặt tour.",
+    },
     {
       keys: ["nav"],
       radius: 32,
@@ -58,7 +67,7 @@ export const GUIDE_STEPS: Record<GuideTab, GuideStep[]> = {
   ],
   notifications: [
     { keys: ["notifications.item"], radius: 24, title: "Thông báo", body: "Chấm đỏ là thông báo chưa đọc. Chạm vào để mở đơn hàng hoặc tour liên quan." },
-    { keys: ["notifications.more"], radius: 12, title: "Xem thêm", body: "Nội dung dài chỉ hiện 4 dòng. Bấm Xem thêm để đọc hết." },
+    { keys: ["notifications.more"], radius: 12, title: "Xem thêm", body: "Thông báo dài sẽ được thu gọn. Bấm Xem thêm để đọc đầy đủ nội dung." },
     { keys: ["notifications.readall"], radius: 24, title: "Đọc tất cả", body: "Đánh dấu mọi thông báo là đã đọc." },
   ],
   profile: [

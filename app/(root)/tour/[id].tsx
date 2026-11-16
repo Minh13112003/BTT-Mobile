@@ -35,6 +35,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePinchToZoom } from "@/hooks/usePinchToZoom";
 import CustomAlert from "@/components/CustomAlert";
@@ -90,7 +91,7 @@ export default function TourDetailScreen() {
 
   const { tour, loading, error, refetch } = useTourDetail(id, fallback);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const chatbotLift = useChatbotLift();
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);

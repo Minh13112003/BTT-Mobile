@@ -27,103 +27,157 @@ export default function ChatTourCard({
   tour,
   isDark,
   onPress,
+  onBook,
+  bookingDisabled,
 }: {
   tour: ChatTour;
   isDark: boolean;
   onPress: (tour: ChatTour) => void;
+  onBook: (tour: ChatTour) => void;
+  bookingDisabled: boolean;
 }) {
   const date = firstDepartureDate(tour.ngay_khoi_hanh);
   const duration = formatChatDuration(tour.so_ngay);
-  const meta = [duration, date ? `Khởi hành ${toDisplayDate(date)}` : ""].filter(Boolean).join(" · ");
+  // Một dòng không đủ chỗ cho cả thời lượng lẫn ngày → ưu tiên ngày, thời lượng rút gọn đặt trên ảnh.
+  const meta = date ? `Khởi hành ${toDisplayDate(date)}` : duration;
+  const durationBadge = date && duration ? `${tour.so_ngay}N${tour.so_ngay - 1}Đ` : "";
   const seats = tour.so_cho_con;
   const lowSeats = seats <= 5;
   const seatText = seats <= 0 ? "Hết chỗ" : `Còn ${seats} chỗ`;
+  const cannotBook = bookingDisabled || seats <= 0 || !tour.tour_key;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
-      onPress={() => onPress(tour)}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 10,
-        borderRadius: 16,
-        overflow: "hidden",
-        backgroundColor: isDark ? "#14161C" : "#FFFFFF",
-        borderWidth: 1,
-        borderColor: isDark ? "#2D3342" : "#ECEEF3",
-      }}
-    >
-      {isDark && (
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 340 90"
-          preserveAspectRatio="none"
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        >
-          <Path
-            d="M0,90 L0,50 C 28,38 56,38 85,50 C 113,62 141,62 170,50 C 198,38 226,38 255,50 C 283,62 311,62 340,50 L340,90 Z"
-            fill="#64748B"
-            fillOpacity={0.2}
-          />
-        </Svg>
-      )}
-      <View
+    <View style={{ gap: 6 }}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => onPress(tour)}
         style={{
-          width: 64,
-          height: 64,
-          borderRadius: 12,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          padding: 10,
+          borderRadius: 16,
           overflow: "hidden",
-          backgroundColor: isDark ? "#2A2E38" : "#E8EAF0",
+          backgroundColor: isDark ? "#14161C" : "#FFFFFF",
+          borderWidth: 1,
+          borderColor: isDark ? "#2D3342" : "#ECEEF3",
         }}
       >
-        {tour.anh ? <TourImage uri={tour.anh} style={{ width: 64, height: 64 }} /> : null}
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text
-          numberOfLines={2}
-          style={{ fontSize: FONT_SIZE.xxs, fontWeight: "700", color: isDark ? "#F1F3F8" : "#1A1A2E" }}
-        >
-          {tour.ten}
-        </Text>
-        {meta ? (
-          <Text numberOfLines={1} style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#9AA1B2" : "#6B6F7B" }}>
-            {meta}
-          </Text>
-        ) : null}
-        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "800", color: isDark ? "#FF8A93" : "#C00119" }}>
-            {formatPrice(tour.gia)}
-          </Text>
-          <View
-            style={{
-              paddingHorizontal: 8,
-              paddingVertical: 2,
-              borderRadius: 999,
-              backgroundColor: lowSeats
-                ? isDark
-                  ? "rgba(255,90,102,0.16)"
-                  : "#FDECEC"
-                : isDark
-                  ? "rgba(76,194,126,0.16)"
-                  : "#EAF6EC",
-            }}
+        {isDark && (
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 340 90"
+            preserveAspectRatio="none"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           >
-            <Text
+            <Path
+              d="M0,90 L0,50 C 28,38 56,38 85,50 C 113,62 141,62 170,50 C 198,38 226,38 255,50 C 283,62 311,62 340,50 L340,90 Z"
+              fill="#64748B"
+              fillOpacity={0.2}
+            />
+          </Svg>
+        )}
+        <View
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 12,
+            overflow: "hidden",
+            backgroundColor: isDark ? "#2A2E38" : "#E8EAF0",
+          }}
+        >
+          {tour.anh ? <TourImage uri={tour.anh} style={{ width: 64, height: 64 }} /> : null}
+          {durationBadge ? (
+            <View
               style={{
-                fontSize: FONT_SIZE.xxs,
-                fontWeight: "700",
-                color: lowSeats ? (isDark ? "#FF8A93" : "#B30118") : isDark ? "#4CC27E" : "#2F7D4F",
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: "center",
+                backgroundColor: "rgba(0,0,0,0.6)",
               }}
             >
-              {seatText}
+              <Text numberOfLines={1} style={{ fontSize: FONT_SIZE.xxs, fontWeight: "700", color: "#FFFFFF" }}>
+                {durationBadge}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text
+            numberOfLines={2}
+            style={{ fontSize: FONT_SIZE.xxs, fontWeight: "700", color: isDark ? "#F1F3F8" : "#1A1A2E" }}
+          >
+            {tour.ten}
+          </Text>
+          {meta ? (
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#9AA1B2" : "#6B6F7B" }}
+            >
+              {meta}
             </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "800", color: isDark ? "#FF8A93" : "#C00119" }}>
+              {formatPrice(tour.gia)}
+            </Text>
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 999,
+                backgroundColor: lowSeats
+                  ? isDark
+                    ? "rgba(255,90,102,0.16)"
+                    : "#FDECEC"
+                  : isDark
+                    ? "rgba(76,194,126,0.16)"
+                    : "#EAF6EC",
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: FONT_SIZE.xxs,
+                  fontWeight: "700",
+                  color: lowSeats ? (isDark ? "#FF8A93" : "#B30118") : isDark ? "#4CC27E" : "#2F7D4F",
+                }}
+              >
+                {seatText}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={isDark ? "#6B7285" : "#A3A8B5"} />
-    </TouchableOpacity>
+        <Ionicons name="chevron-forward" size={18} color={isDark ? "#6B7285" : "#A3A8B5"} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        disabled={cannotBook}
+        onPress={() => onBook(tour)}
+        accessibilityRole="button"
+        accessibilityLabel={`Đặt tour ${tour.ten}`}
+        accessibilityState={{ disabled: cannotBook }}
+        style={{
+          minHeight: 44,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: isDark ? "#3A1B20" : "#FFF1F3",
+          borderWidth: 1,
+          borderColor: isDark ? "#6B2A33" : "#F3C4CA",
+          opacity: cannotBook ? 0.45 : 1,
+        }}
+      >
+        <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "700", color: isDark ? "#FF8A93" : "#B30118" }}>
+          Đặt tour này
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 }

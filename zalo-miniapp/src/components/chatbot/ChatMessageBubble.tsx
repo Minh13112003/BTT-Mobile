@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { Fragment, useState } from "react";
 
 import ChatTourCard from "@/components/chatbot/ChatTourCard";
 import Icon from "@/components/Icon";
@@ -24,6 +24,7 @@ interface Props {
 
 export default function ChatMessageBubble({ message, isDark, onTourPress, onRetry, canRetry, onAction, onOpenBooking, canAct }: Props) {
   const text = isDark ? "#E8EAF0" : "#1A1A2E";
+  const [imageOpen, setImageOpen] = useState(false);
 
   if (message.role === "system") {
     return (
@@ -85,10 +86,26 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
         border: `1px solid ${border}`,
       }}
     >
+      {message.fromStaff ? (
+        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 2, color: isDark ? "#FF9AA2" : "#B30118" }}>Nhân viên BenThanh Tourist</div>
+      ) : null}
       {message.text ? (
         <div style={{ lineHeight: "24px", fontSize: FONT_SIZE.xxs, color: textColor, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
           {message.text}
         </div>
+      ) : null}
+      {message.attachment?.type.startsWith("image/") ? (
+        <>
+          <button onClick={() => setImageOpen(true)} aria-label={`Xem ảnh ${message.attachment.name}`} style={{ marginTop: 8 }}>
+            <img src={message.attachment.url} alt={message.attachment.name} style={{ maxWidth: 220, maxHeight: 180, borderRadius: 10 }} />
+          </button>
+          {imageOpen ? <div onClick={() => setImageOpen(false)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Escape") setImageOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "#000E", display: "grid", placeItems: "center" }}><img src={message.attachment.url} alt={message.attachment.name} style={{ maxWidth: "95vw", maxHeight: "85vh" }} /></div> : null}
+        </>
+      ) : null}
+      {message.attachment?.type === "application/pdf" ? (
+        <button onClick={() => openLink(message.attachment!.url)} style={{ marginTop: 8, padding: 10, borderRadius: 10, background: isDark ? "#2A2E38" : "#F1F2F6", color: textColor }}>
+          PDF · {message.attachment.name} · {(message.attachment.size / 1024 / 1024).toFixed(1)} MB
+        </button>
       ) : null}
 
       {isError && message.retryText && canRetry ? (
@@ -158,8 +175,18 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
 
       {tours.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-          {tours.map((tour) => (
-            <ChatTourCard key={`${tour.id}-${tour.tour_key}`} tour={tour} isDark={isDark} onPress={onTourPress} />
+          {tours.map((tour, index) => (
+            <Fragment key={`${tour.id}-${tour.tour_key}`}>
+              {tour.phan_cach_truoc ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: index > 0 ? 6 : 0 }}>
+                  {index > 0 ? <div style={{ height: 1, background: isDark ? "#3A4152" : "#D5D8E0" }} /> : null}
+                  <div style={{ fontSize: FONT_SIZE.xxs, lineHeight: "20px", fontWeight: 700, color: isDark ? "#C4C9D6" : "#555B6A" }}>
+                    {tour.phan_cach_truoc}
+                  </div>
+                </div>
+              ) : null}
+              <ChatTourCard tour={tour} isDark={isDark} onPress={onTourPress} />
+            </Fragment>
           ))}
           <div style={{ marginTop: 1, lineHeight: "22px", fontSize: FONT_SIZE.xxs, color: isDark ? "#8A92A6" : "#8A8E9A" }}>
             Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour.

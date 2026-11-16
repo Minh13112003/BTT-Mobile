@@ -30,13 +30,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
 const PROMO_KEY = "pref_promo_notifications";
 const UPCOMING_DAYS = 5;
 const UPCOMING_MAX = 5;
-const BOOKED_STATUSES = ["CONFIRMED", "PAID"];
+const BOOKED_STATUSES = ["CONFIRMED", "DEPOSITED", "PAID"];
 
 interface UpcomingTrip {
   id: string;
@@ -73,7 +74,7 @@ export default function ProfileScreen() {
   const [avatarOpen, setAvatarOpen] = useState(false);
 
   // Hướng dẫn lần đầu (constants/guideSteps.ts → profile)
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollYRef = useRef(0);
   useTabGuide("profile", isLoggedIn);
   useGuideScroller("profile", {
@@ -311,7 +312,8 @@ export default function ProfileScreen() {
           </Svg>
           <Image
             source={require("@/assets/images/Logo_BTT-2018-02.png")}
-            style={{ position: "absolute", right: -60, bottom: -6, width: 260, height: 130, opacity: 0.12 }}
+            // Logo in chìm căn giữa ngang, nằm sau tên + hạng (giữa hẳn thì avatar che chữ).
+            style={{ position: "absolute", left: "50%", marginLeft: -170, bottom: 40, width: 340, height: 170, opacity: 0.12 }}
             resizeMode="contain"
           />
           <View className="flex-row items-center justify-between">

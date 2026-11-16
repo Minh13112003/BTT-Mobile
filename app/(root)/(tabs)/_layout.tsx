@@ -36,7 +36,7 @@ type TabBarProps = NonNullable<
  * mượt sang tab mới (animate bề rộng + độ mờ). Khi người dùng cuộn, thanh mờ đi
  * nhẹ (ScrollVisibility) nhưng vẫn bấm được.
  */
-function AnimatedTabBar({ state, descriptors, navigation }: TabBarProps) {
+function AnimatedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const { hidden, setHidden } = useScrollVisibility();
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -112,13 +112,13 @@ function AnimatedTabBar({ state, descriptors, navigation }: TabBarProps) {
           const p = progress[index];
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }
           };
 

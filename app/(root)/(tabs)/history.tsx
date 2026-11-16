@@ -64,18 +64,20 @@ interface OrderItem {
 }
 
 export const MAP_STATUS_VN: Record<string, string> = {
-  PENDING: "Chờ xử lý",
+  // Khớp backend common/app-booking.ts TRANG_THAI_DON (chủ dự án chốt 2026-11-16)
+  PENDING: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
+  DEPOSITED: "Đã cọc",
   PAID: "Đã thanh toán",
-  ONGOING: "Đang diễn ra",
-  COMPLETED: "Đã hoàn thành",
+  ONGOING: "Đang đi tour",
+  COMPLETED: "Hoàn thành",
   CANCELLED: "Đã hủy",
   REFUNDED: "Đã hoàn tiền",
 };
 
-const STATUS_OPTIONS = ["Tất cả", "Chờ xử lý", "Đã xác nhận", "Đã thanh toán", "Đang diễn ra", "Đã hoàn thành", "Đã hủy", "Đã hoàn tiền"];
+const STATUS_OPTIONS = ["Tất cả", "Chờ xác nhận", "Đã xác nhận", "Đã cọc", "Đã thanh toán", "Đang đi tour", "Hoàn thành", "Đã hủy", "Đã hoàn tiền"];
 
-const GREEN_STATUSES = ["Đã thanh toán", "Đã nhận hàng", "Đã xác nhận", "Đã hoàn thành"];
+const GREEN_STATUSES = ["Đã thanh toán", "Đã cọc", "Đã xác nhận", "Đang đi tour", "Hoàn thành"];
 const RED_STATUSES = ["Đã hủy", "Đã hoàn tiền"];
 
 /** Resolve the pill colors for a status, supporting light & dark themes. */
@@ -209,7 +211,7 @@ export default function HistoryScreen() {
   };
 
   const pendingCount = orders.filter(
-    (o) => (MAP_STATUS_VN[o.status] || o.status) === "Chờ xử lý",
+    (o) => o.status === "PENDING",
   ).length;
 
   return (

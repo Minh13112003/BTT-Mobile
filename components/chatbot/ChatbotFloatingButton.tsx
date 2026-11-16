@@ -1,6 +1,7 @@
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import ChatbotLogo from "@/components/chatbot/ChatbotLogo";
+import { CHATBOT_ENABLED } from "@/constants/features";
 import { useAuth } from "@/context/Auth_Context";
 import { useChatbot } from "@/context/Chatbot_Context";
 import { useGuideTarget } from "@/context/Guide_Context";
@@ -16,7 +17,7 @@ export const CHATBOT_LIFT = CHATBOT_BUTTON_SIZE + CHATBOT_BUTTON_GAP;
  */
 export function useChatbotLift(): number {
   const { isLoggedIn } = useAuth();
-  return isLoggedIn ? CHATBOT_LIFT : 0;
+  return CHATBOT_ENABLED && isLoggedIn ? CHATBOT_LIFT : 0;
 }
 
 /** Nút nổi bttAI — đặt ngay dưới nút Zalo. Vị trí do `ZaloFloatingButton` quyết định. */

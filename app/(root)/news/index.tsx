@@ -366,7 +366,7 @@ export default function NewsScreen() {
                   )}
                   <Footer />
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         )}

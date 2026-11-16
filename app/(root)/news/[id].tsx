@@ -19,6 +19,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import RenderHTML from "react-native-render-html";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureViewer } from "react-native-gesture-image-viewer";
@@ -49,7 +50,7 @@ export default function NewsDetailScreen() {
   const { width } = useWindowDimensions();
 
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const chatbotLift = useChatbotLift();
 

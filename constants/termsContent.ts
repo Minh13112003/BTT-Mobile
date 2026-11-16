@@ -71,12 +71,12 @@ export const TERMS_VOUCHER = {
   yearly:
     "Công ty phát hành voucher ngẫu nhiên trong năm. Mã voucher được công bố công khai trên trang Facebook chính thức của công ty (facebook.com/benthanhtourist). Hãy theo dõi để không bỏ lỡ. Thể thức chi tiết công ty sẽ bổ sung sau.",
   tierIntro:
-    "Từ hạng Vàng trở lên, mỗi hạng có một mã cố định. Mã chỉ dùng được khi tài khoản đang đúng hạng đó: không dùng mã của hạng thấp hơn hoặc cao hơn. Mã giảm theo phần trăm giá tour, số lần dùng tối đa trong năm như sau:",
+    "Từ hạng Vàng trở lên, mỗi hạng có một mã cố định. Mã chỉ dùng được khi tài khoản đang đúng hạng đó: không dùng mã của hạng thấp hơn hoặc cao hơn. Mã giảm theo phần trăm giá tour, số lần dùng tối đa mỗi tháng như sau. Mã chỉ hiện trong mục Voucher khi tài khoản đang đúng hạng:",
   tiers: [
-    { tier: "Vàng", code: "BTTRANKGOLD5", percent: "5%", perYear: "3 lần" },
-    { tier: "Bạch Kim", code: "BTTRANKPLATINUM6", percent: "6%", perYear: "4 lần" },
-    { tier: "Kim Cương", code: "BTTRANKDIAMOND7", percent: "7%", perYear: "5 lần" },
-    { tier: "Ruby", code: "BTTRANKRUBY10", percent: "10%", perYear: "6 lần" },
+    { tier: "Vàng", code: "BTTRANKGOLD5", percent: "5%", perMonth: "3 lần" },
+    { tier: "Bạch Kim", code: "BTTRANKPLATINUM6", percent: "6%", perMonth: "4 lần" },
+    { tier: "Kim Cương", code: "BTTRANKDIAMOND7", percent: "7%", perMonth: "5 lần" },
+    { tier: "Ruby", code: "BTTRANKRUBY10", percent: "10%", perMonth: "6 lần" },
   ],
   purchased: [
     "Khách hàng, công ty hoặc doanh nghiệp có thể đặt mua voucher. Sau khi đặt mua thành công, công ty cấp một mã voucher để áp dụng khi đặt tour.",

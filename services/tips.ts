@@ -1,5 +1,4 @@
-import * as urls from "./api/constants";
-import { apiService } from "./api/interceptor";
+import { BLOG_CATEGORY_TRAVEL_GUIDE, getBlogCategoryMapped, getBlogItemMapped, type NewsItem } from "./news";
 
 export interface TravelTip {
   id: string;
@@ -38,57 +37,44 @@ export const TIPS_DESTINATIONS = [
   "Phú Quốc",
 ];
 
-function mapTip(raw: any): TravelTip {
+/**
+ * Mẹo du lịch lấy từ website benthanhtourist.com (mục blog "Cẩm nang du lịch"), không còn gọi backend
+ * (chủ dự án chốt 2026-11-16 khi chuyển API sang trang quản trị chat). Nội dung là HTML, màn chi tiết đã render HTML.
+ */
+const TIPS_CATEGORY = BLOG_CATEGORY_TRAVEL_GUIDE;
+
+function mapTip(n: NewsItem): TravelTip {
   return {
-    id: raw.id,
-    title: raw.title,
-    excerpt: raw.excerpt ?? "",
-    content: raw.content ?? "",
-    imageUrl: raw.imageUrl,
-    destination: raw.destination,
-    tags: raw.tags ?? [],
-    date: raw.publishedAt
-      ? new Date(raw.publishedAt).toLocaleDateString("vi-VN")
-      : raw.date ?? "",
-    relatedSearchQuery: raw.relatedSearchQuery || undefined,
+    id: n.id,
+    title: n.title,
+    excerpt: n.excerpt ?? "",
+    content: n.content ?? "",
+    imageUrl: n.imageUrl,
+    destination: n.categoryName ?? "Cẩm nang du lịch",
+    tags: [],
+    date: n.date,
   };
 }
 
-/** Lấy danh sách mẹo du lịch (paginated, filter by destination) */
-export const getTips = async (destination?: string, page = 1, limit = 10): Promise<{ data: TravelTip[] }> => {
+/** Danh sách mẹo du lịch (phân trang theo website). `destination` không còn dùng: website không lọc theo điểm đến. */
+export const getTips = async (_destination?: string, page = 1, _limit = 10): Promise<{ data: TravelTip[] }> => {
   try {
-    const query = new URLSearchParams();
-    if (destination && destination !== "Tất cả") query.set("destination", destination);
-    query.set("page", String(page));
-    query.set("limit", String(limit));
-
-    const url = `${urls.URL_GetTravelTips}?${query.toString()}`;
-    const res = await apiService.get(url);
-    const data = res?.data?.data ?? res?.data ?? { items: [] };
-    return { data: (data.items ?? []).map(mapTip) };
+    const { items } = await getBlogCategoryMapped(TIPS_CATEGORY, page);
+    return { data: items.map((n) => mapTip({ ...n, categoryName: "Cẩm nang du lịch" })) };
   } catch {
     return { data: [] };
   }
 };
 
-/** Lấy chi tiết một mẹo theo id */
+/** Chi tiết một mẹo (bài viết website). */
 export const getTipById = async (id: string): Promise<{ data: TravelTip | null }> => {
   try {
-    const res = await apiService.get(`${urls.URL_GetTravelTipById}${id}`);
-    const raw = res?.data?.data ?? res?.data;
-    return { data: raw ? mapTip(raw) : null };
+    const n = await getBlogItemMapped(id);
+    return { data: n ? mapTip(n) : null };
   } catch {
     return { data: null };
   }
 };
 
-/** Lấy danh sách các điểm đến có tip từ API */
-export const getTipDestinations = async (): Promise<string[]> => {
-  try {
-    const res = await apiService.get(urls.URL_GetTravelTipDestinations);
-    const list: string[] = res?.data?.data ?? res?.data ?? [];
-    return ["Tất cả", ...list];
-  } catch {
-    return TIPS_DESTINATIONS;
-  }
-};
+/** Website không chia mẹo theo điểm đến; giữ hàm để màn hình cũ không lỗi. */
+export const getTipDestinations = async (): Promise<string[]> => ["Tất cả"];

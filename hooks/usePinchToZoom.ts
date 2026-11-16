@@ -7,7 +7,7 @@ export function usePinchToZoom(initialScale = 1, minScale = 0.9, maxScale = 2.2)
   const lastScale = useRef(initialScale);
   const initialDistance = useRef(0);
 
-  const getDistance = (touches: any[]) => {
+  const getDistance = (touches: readonly any[]) => {
     if (touches.length < 2) return 0;
     const dx = touches[0].pageX - touches[1].pageX;
     const dy = touches[0].pageY - touches[1].pageY;

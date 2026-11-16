@@ -307,7 +307,8 @@ export default function ProfilePage() {
         <img
           src={logoWatermark}
           alt=""
-          style={{ position: "absolute", right: -60, bottom: -6, width: 260, height: 130, opacity: 0.12, objectFit: "contain", pointerEvents: "none" }}
+          // Logo in chìm căn giữa ngang, nằm sau tên + hạng (giữa hẳn thì avatar che chữ).
+          style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 40, width: 340, height: 170, opacity: 0.12, objectFit: "contain", pointerEvents: "none" }}
         />
         <div className="flex items-center justify-between" style={{ position: "relative" }}>
           <div className="text-white font-black" style={{ fontSize: FONT_SIZE.xl }}>

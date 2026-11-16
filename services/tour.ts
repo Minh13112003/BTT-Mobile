@@ -1,5 +1,5 @@
 import * as urls from "./api/constants";
-import { apiService, apiServiceLaravel } from "./api/interceptor";
+import { apiServiceLaravel } from "./api/interceptor";
 import type { Departure } from "./departure";
 
 export interface TourItem {
@@ -134,38 +134,77 @@ export interface TourTypeQuery {
   limit?: number;
 }
 
-export function getTours(page: number, limit: number) {
-  return apiService.get(urls.URL_GetTours + `page=${page}&limit=${limit}`);
+// ==================== TOUR (thay NestJS bằng website) ====================
+// Chủ dự án chốt 2026-11-16: backend mới (trang quản trị chat) không giữ bảng tour, mọi tour lấy từ benthanhtourist.com.
+// Các hàm dưới giữ tên và dạng trả về cũ `{ data: { items, meta } }` để màn hình không phải sửa.
+
+type DangCu = { data: { items: TourItem[]; meta: PaginatedMeta } };
+
+function metaTuLaravel(m: TourCategoryListMetaLaravel | null, page: number, soMuc: number): PaginatedMeta {
+  const totalPages = m?.last_page ?? 1;
+  return { total: m?.total ?? soMuc, page, limit: m?.per_page ?? soMuc, totalPages, hasNext: page < totalPages, hasPrevious: page > 1 };
 }
 
-export function getTourById(id: string) {
-  return apiService.get(urls.URL_GetTourById + id);
+/** Gom nhiều trang tour sắp khởi hành (website trả 10 tour/trang) tới khi đủ `toiDa` tour. */
+async function gomTour(toiDa: number): Promise<TourItem[]> {
+  const dau = await getTourListMapped(1);
+  const ds = [...dau.items];
+  const soTrang = Math.min(dau.meta?.last_page ?? 1, Math.ceil(toiDa / 10), 15);
+  const con = await Promise.allSettled(Array.from({ length: Math.max(0, soTrang - 1) }, (_, i) => getTourListMapped(i + 2)));
+  for (const r of con) if (r.status === "fulfilled") ds.push(...r.value.items);
+  return ds.slice(0, toiDa);
 }
 
-/** Tour mới nhất theo createdAt giảm dần. */
-export function getNewestTours(page = 1, limit = 10) {
-  return apiService.get(urls.URL_GetNewestTours, { page, limit });
+async function theoTrang(page: number): Promise<DangCu> {
+  const r = await getTourListMapped(page);
+  return { data: { items: r.items, meta: metaTuLaravel(r.meta, page, r.items.length) } };
 }
 
-/** Tour rating cao nhất ("đang hot"). */
-export function getHotTours(page = 1, limit = 10) {
-  return apiService.get(urls.URL_GetHotTours, { page, limit });
+export function getTours(page: number, _limit?: number) {
+  return theoTrang(page);
 }
 
-/** Tour nhiều booking nhất ("bán chạy"). Trả thêm bookingCount. */
-export function getPopularTours(page = 1, limit = 10) {
-  return apiService.get(urls.URL_GetPopularTours, { page, limit });
+/** Chi tiết tour lấy từ website (`id` là tour_key). */
+export async function getTourById(id: string) {
+  return { data: await getTourItemMapped(id) };
+}
+
+/** Tour sắp khởi hành trên website. `limit` lớn hơn 10 thì gom nhiều trang (dùng cho lọc theo ngày ở máy). */
+export async function getNewestTours(page = 1, limit = 10): Promise<DangCu> {
+  if (limit <= 10) return theoTrang(page);
+  const items = await gomTour(limit);
+  return { data: { items, meta: { total: items.length, page: 1, limit, totalPages: 1, hasNext: false, hasPrevious: false } } };
+}
+
+/** Tour hot trên website (không phân trang). */
+export async function getHotTours(_page = 1, _limit = 10): Promise<DangCu> {
+  const items = await getTourHotMapped();
+  return { data: { items, meta: { total: items.length, page: 1, limit: items.length, totalPages: 1, hasNext: false, hasPrevious: false } } };
+}
+
+/** Website không có số đơn bán chạy: hiện tour sắp khởi hành. */
+export function getPopularTours(page = 1, _limit = 10) {
+  return theoTrang(page);
 }
 
 /**
- * Lọc tour theo loại hình. `country`/`region` khớp chính xác, `city` là
- * tìm-chứa-chuỗi không phân biệt hoa thường. Tham số undefined được bỏ qua.
- * @deprecated Đang migrate sang Laravel — xem {@link getTourCategories} / {@link getToursByCategory}
- * và `.claude/rules/laravel-migration.md`. Giữ lại cho các nhánh chưa migrate.
+ * Lọc tour: `tourType` là tên thể loại trên website ("TOUR CAO CẤP"...); `city` tìm chứa chuỗi trong tên tour
+ * hoặc nơi đến (lọc ở máy trên tối đa 150 tour sắp khởi hành, website không có API tìm kiếm).
  */
-export function getToursByType(params: TourTypeQuery) {
-  const { page = 1, limit = 10, ...rest } = params;
-  return apiService.get(urls.URL_GetToursByType, { ...rest, page, limit });
+export async function getToursByType(params: TourTypeQuery): Promise<DangCu> {
+  const { page = 1, limit = 10 } = params;
+  if (params.tourType) {
+    const hash = await resolveCategoryHashByName(params.tourType);
+    if (!hash) return { data: { items: [], meta: metaTuLaravel(null, page, 0) } };
+    const r = await getToursByCategoryMapped(hash, page);
+    return { data: { items: r.items, meta: metaTuLaravel(r.meta, page, r.items.length) } };
+  }
+  const tim = (params.city ?? params.country ?? params.region ?? "").trim();
+  const boDau = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  const khoa = boDau(tim);
+  const ds = (await gomTour(150)).filter((t) => !khoa || boDau(t.name).includes(khoa) || boDau(t.tourCity ?? "").includes(khoa));
+  const totalPages = Math.max(1, Math.ceil(ds.length / limit));
+  return { data: { items: ds.slice((page - 1) * limit, page * limit), meta: { total: ds.length, page, limit, totalPages, hasNext: page < totalPages, hasPrevious: page > 1 } } };
 }
 
 // ==================== TOUR APIs (Laravel) ====================

@@ -53,8 +53,9 @@ const handleRefreshToken = async (): Promise<string | null> => {
     if (!storedRefreshToken) throw new Error('No refresh token');
 
     // Gửi refreshToken lên header, RefreshTokenGuard tự decode lấy userId
+    // Backend mới: refresh token dùng một lần, trả cặp token mới.
     const response = await axiosInstance.post(
-      '/auth/refresh-token',
+      '/api/v1/app/auth/refresh-token',
       {},
       {
         headers: {

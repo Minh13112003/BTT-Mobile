@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const OTP_LENGTH = 6;
@@ -36,7 +37,7 @@ export default function ForgotPasswordScreen() {
   const [verifying, setVerifying] = useState(false);
   const [otpError, setOtpError] = useState("");
 
-  const otpRefs = useRef<(TextInput | null)[]>([]);
+  const otpRefs = useRef<(TextInputInstance | null)[]>([]);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {

@@ -29,35 +29,35 @@ export interface Tier {
 export const TIERS: Tier[] = [
   {
     name: "Ruby",
-    min: 500_000_000,
+    min: 500_000,
     bg: ["#7A0818", "#38000C"],
     text: "#fff",
     icon: "👑",
   },
   {
     name: "Kim Cương",
-    min: 200_000_000,
+    min: 200_000,
     bg: ["#0E3868", "#041440"],
     text: "#fff",
     icon: "💎",
   },
   {
     name: "Bạch Kim",
-    min: 100_000_000,
+    min: 100_000,
     bg: ["#234E6E", "#0A2436"],
     text: "#fff",
     icon: "🌟",
   },
   {
     name: "Vàng",
-    min: 50_000_000,
+    min: 50_000,
     bg: ["#B87C08", "#604008"],
     text: "#fff",
     icon: "🥇",
   },
   {
     name: "Bạc",
-    min: 10_000_000,
+    min: 10_000,
     bg: ["#6E8496", "#2C3E4E"],
     text: "#fff",
     icon: "🥈",
@@ -71,9 +71,8 @@ export const TIERS: Tier[] = [
   },
 ];
 
-const MILESTONES = [
-  0, 10_000_000, 50_000_000, 100_000_000, 200_000_000, 500_000_000,
-];
+/** Ngưỡng hạng tính bằng ĐIỂM (1.000 đ = 1 điểm, cộng khi đi tour xong), khớp backend `BAC_THANH_VIEN` (2026-11-16). */
+const MILESTONES = [0, 10_000, 50_000, 100_000, 200_000, 500_000];
 
 export function getTier(earnedPoints: number): Tier {
   return TIERS.find((t) => earnedPoints >= t.min) ?? TIERS[TIERS.length - 1];
@@ -83,11 +82,7 @@ export function getNextMilestone(earnedPoints: number): number | null {
   return MILESTONES.find((m) => m > earnedPoints) ?? null;
 }
 
-const compact = (n: number) => {
-  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)} triệu`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return String(n);
-};
+const compact = (n: number) => n.toLocaleString("vi-VN");
 
 interface MembershipBannerProps {
   earnedPoints: number;
@@ -129,7 +124,7 @@ export default function MembershipBanner({
   // Dynamic progress label text
   const progressText =
     next != null
-      ? `${compact(earnedPoints)} / ${compact(next)} đ → Nâng hạng ${nextTierName}`
+      ? `${compact(earnedPoints)} / ${compact(next)} điểm → Nâng hạng ${nextTierName}`
       : "Hạng cao nhất — Đặc quyền tối thượng ✦";
 
   // Taller card to show wings and content comfortably

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as ImagePicker from "expo-image-picker";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -17,11 +18,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ChatbotLogo from "@/components/chatbot/ChatbotLogo";
+import CustomAlert from "@/components/CustomAlert";
 import ChatMessageBubble from "@/components/chatbot/ChatMessageBubble";
 import { FONT_SIZE } from "@/constants/typography";
 import { CHAT_STARTER_CHIPS, ChatMessage, useChatbot } from "@/context/Chatbot_Context";
 import { useTheme } from "@/context/Theme_Context";
 import type { ChatTour, ChatBooking } from "@/services/chatbot";
+import { validateChatFile } from "@/services/chatbot";
 
 const SHEET_TOP = 92;
 const MAX_INPUT_HEIGHT = 4 * 24 + 22;
@@ -111,7 +114,9 @@ interface Props {
 }
 
 export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
-  const { messages, sheetVisible, isSending, send, sendAction, retry, minimize, close } = useChatbot();
+  const { messages, sheetVisible, isSending, send, sendAttachment, sendAction, retry, minimize, close } = useChatbot();
+  const [fileError, setFileError] = useState("");
+  const [uploading, setUploading] = useState(false);
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const insets = useSafeAreaInsets();
@@ -173,6 +178,22 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
     if (!text || isSending) return;
     setDraft("");
     send(text);
+  };
+  const pickAttachment = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: false });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const name = asset.fileName || `anh-${Date.now()}.jpg`;
+      const type = asset.mimeType || (name.toLowerCase().endsWith(".png") ? "image/png" : name.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg");
+      const file = { uri: asset.uri, name, type, size: asset.fileSize ?? 0 };
+      const problem = validateChatFile(file);
+      if (problem) { setFileError(problem); return; }
+      setUploading(true);
+      await sendAttachment(file, draft.trim());
+      setDraft("");
+    } catch (error) { setFileError(error instanceof Error ? error.message : "Chưa gửi được ảnh. Vui lòng thử lại."); }
+    finally { setUploading(false); }
   };
 
   const sheetBg = isDark ? "#111318" : "#F5F6FA";
@@ -263,7 +284,7 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
               canAct={index === messages.length - 1 && !isSending}
             />
           )}
-          ListFooterComponent={isSending ? <TypingRow isDark={isDark} /> : null}
+          ListFooterComponent={isSending ? <TypingRow isDark={isDark} /> : undefined}
         />
 
         {chips.length > 0 && (
@@ -309,6 +330,9 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+            <TouchableOpacity onPress={() => void pickAttachment()} disabled={isSending} accessibilityLabel="Đính kèm ảnh" className={`h-[46px] w-[46px] items-center justify-center ${isSending ? "opacity-50" : "opacity-100"}`}>
+              <Ionicons name="attach" size={24} color={isDark ? "#E8EAF0" : "#4B4F5C"} />
+            </TouchableOpacity>
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -352,6 +376,8 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
               </LinearGradient>
             </TouchableOpacity>
           </View>
+          {uploading && <Text style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#E8EAF0" : "#4B4F5C", paddingTop: 6 }}>Đang gửi tệp...</Text>}
+          <Text style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#8A92A6" : "#8A8E9A", paddingTop: 6 }}>Vui lòng không gửi ảnh CCCD, hộ chiếu nếu chưa cần thiết.</Text>
           <Text
             style={{
               textAlign: "center",
@@ -366,6 +392,7 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
           </Text>
         </View>
       </Animated.View>
+      <CustomAlert visible={!!fileError} type="error" title="Không gửi được tệp" message={fileError} onClose={() => setFileError("")} />
     </View>
   );
 }

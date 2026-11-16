@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { TextInputInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { FONT_SIZE } from "@/constants/typography";
 import { useTheme } from "@/context/Theme_Context";
@@ -37,7 +38,7 @@ export default function PINInput({
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [pin, setPin] = useState("");
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {

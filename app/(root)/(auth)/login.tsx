@@ -23,6 +23,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollViewInstance, TextInputInstance } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -75,8 +76,8 @@ export default function LoginScreen() {
   // - Ô SĐT dùng bàn phím số tự vẽ (PhoneKeypad, giống màn PIN): "Xong" → nhảy
   //   xuống ô mật khẩu + cuộn tới đó.
   // - Ô mật khẩu dùng bàn phím hệ thống: "Xong" → đăng nhập luôn.
-  const scrollRef = useRef<ScrollView>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const formSheetY = useRef(0); // y của form sheet trong nội dung ScrollView
   const phoneLabelY = useRef(0); // y của nhãn "Số điện thoại" trong form sheet
   const passwordLabelY = useRef(0); // y của nhãn "Mật khẩu" trong form sheet
@@ -157,7 +158,7 @@ export default function LoginScreen() {
       await checkPinAndNavigate();
     } catch (err: any) {
       setError(
-        err?.response?.data?.message || "Email hoặc mật khẩu không đúng",
+        err?.response?.data?.message || "Số điện thoại hoặc mật khẩu không đúng",
       );
     } finally {
       setLoading(false);

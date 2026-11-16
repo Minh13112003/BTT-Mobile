@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Image, Linking, TouchableOpacity } from "react-native";
 import ChatbotFloatingButton, { useChatbotLift } from "@/components/chatbot/ChatbotFloatingButton";
 import CustomAlert from "@/components/CustomAlert";
+import { CHATBOT_ENABLED } from "@/constants/features";
 import { useAuth } from "@/context/Auth_Context";
 import { useChatbot } from "@/context/Chatbot_Context";
 import { useGuideTarget } from "@/context/Guide_Context";
@@ -30,7 +31,7 @@ export default function ZaloFloatingButton({ liftBy = 0, baseBottom = 30, guideT
   const chatbotLift = useChatbotLift();
   // Nút bttAI nằm ngay dưới Zalo. Chỗ của nó luôn được chừa (khi đã đăng nhập) để Zalo không nhảy;
   // chỉ ẩn nút khi khung chat đang mở/thu nhỏ.
-  const showChatbot = isLoggedIn && !isOpen;
+  const showChatbot = CHATBOT_ENABLED && isLoggedIn && !isOpen;
   const zaloBottom = baseBottom + liftBy + chatbotLift;
   const shakeAnim = useRef(new Animated.Value(0)).current;
 

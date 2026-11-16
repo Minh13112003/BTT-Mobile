@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { chooseImage } from "zmp-sdk/apis";
+import AlertDialog from "@/components/AlertDialog";
 
 import ChatbotLogo from "@/components/chatbot/ChatbotLogo";
 import ChatMessageBubble from "@/components/chatbot/ChatMessageBubble";
@@ -7,6 +9,7 @@ import { FONT_SIZE } from "@/constants/typography";
 import { CHAT_STARTER_CHIPS, useChatbot } from "@/context/ChatbotContext";
 import { useTheme } from "@/context/ThemeContext";
 import type { ChatBooking, ChatTour } from "@/services/chatbot";
+import { validateChatFile } from "@/services/chatbot";
 
 const SHEET_TOP = 92;
 const MAX_INPUT_HEIGHT = 4 * 24 + 22;
@@ -80,7 +83,9 @@ interface Props {
  * 4 dòng), dòng nhắc "/clear". Port từ components/chatbot/ChatSheet.tsx (RN).
  */
 export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
-  const { messages, sheetVisible, isSending, send, sendAction, retry, minimize, close } = useChatbot();
+  const { messages, sheetVisible, isSending, send, sendAttachment, sendAction, retry, minimize, close } = useChatbot();
+  const [fileError, setFileError] = useState("");
+  const [uploading, setUploading] = useState(false);
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -134,6 +139,25 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
     if (!text || isSending) return;
     setDraft("");
     send(text);
+  };
+  const pickAttachment = async () => {
+    try {
+      const selected = await chooseImage({ count: 1, sourceType: ["album", "camera"] });
+      const item = selected.tempFiles[0];
+      if (!item) return;
+      const response = await fetch(item.path);
+      const blob = await response.blob();
+      const suffix = item.path.split("?")[0].toLowerCase();
+      const type = blob.type || (suffix.endsWith(".png") ? "image/png" : suffix.endsWith(".webp") ? "image/webp" : "image/jpeg");
+      const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+      const file = new File([blob], `anh-${Date.now()}.${ext}`, { type });
+      const problem = validateChatFile(file);
+      if (problem) { setFileError(problem); return; }
+      setUploading(true);
+      await sendAttachment(file, draft.trim());
+      setDraft("");
+    } catch (error) { setFileError(error instanceof Error ? error.message : "Chưa gửi được ảnh. Vui lòng thử lại."); }
+    finally { setUploading(false); }
   };
 
   const sheetBg = isDark ? "#111318" : "#F5F6FA";
@@ -241,6 +265,7 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
 
         <div style={{ padding: "10px 14px 6px", background: headerBg, borderTop: `1px solid ${line}`, flexShrink: 0 }}>
           <div className="flex items-end" style={{ gap: 10 }}>
+            <button onClick={() => void pickAttachment()} disabled={isSending} aria-label="Đính kèm ảnh" style={{ width: 46, height: 46, flexShrink: 0, color: isDark ? "#E8EAF0" : "#4B4F5C" }}><Icon name="attach-outline" size={24} /></button>
             <textarea
               ref={inputRef}
               value={draft}
@@ -286,11 +311,14 @@ export default function ChatSheet({ onTourPress, onOpenBooking }: Props) {
               <Icon name="send" size={20} color="#FFFFFF" />
             </button>
           </div>
+          {uploading && <div style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#E8EAF0" : "#4B4F5C", paddingTop: 6 }}>Đang gửi tệp...</div>}
+          <div style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#8A92A6" : "#8A8E9A", paddingTop: 6 }}>Vui lòng không gửi ảnh CCCD, hộ chiếu nếu chưa cần thiết.</div>
           <div className="text-center" style={{ padding: "8px 0 6px", fontSize: FONT_SIZE.xxs, color: isDark ? "#8A92A6" : "#8A8E9A" }}>
             Gõ <b style={{ color: isDark ? "#C8CDD9" : "#6B6F7B" }}>/clear</b> để làm mới cuộc trò chuyện
           </div>
         </div>
       </div>
+      <AlertDialog visible={!!fileError} type="error" title="Không gửi được tệp" message={fileError} onClose={() => setFileError("")} />
     </div>
   );
 }

@@ -16,8 +16,11 @@ import {
   ChatBooking,
   ChatHandoff,
   ChatTour,
+  ChatAttachment,
   deleteConversation,
+  getStaffUpdates,
   sendChatMessage,
+  sendChatAttachment,
 } from "@/services/chatbot";
 
 export const CHAT_GREETING =
@@ -27,11 +30,13 @@ export const CHAT_STARTER_CHIPS = [
   "Có tour nào độc lạ, ít người biết không?",
   "Tour trong nước giá tốt",
   "Tour nước ngoài đang có",
-  "Tour phù hợp đi cùng gia đình có trẻ nhỏ",
+  "Tôi liên hệ đặt tour như thế nào?",
 ];
 
 const MAX_MESSAGES = 50;
 const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+// Hỏi tin nhân viên khi khung chat đang mở. Khách đóng hẳn khung chat thì lần mở sau mới nhận.
+const STAFF_POLL_MS = 5000;
 
 // Server trả câu chặn spam như một `reply` bình thường (xem database.py::kiem_tra_rate_limit).
 const LIMIT_PHRASES = ["hỏi hơi nhiều", "giới hạn số câu hỏi", "thao tác hơi nhanh"];
@@ -54,6 +59,9 @@ export interface ChatMessage {
   answered?: boolean;
   /** Chatbot dẫn khách tới trang booking (giữ lại để khách mở lại nếu cần). */
   booking?: ChatBooking;
+  /** Tin do nhân viên gửi từ trang quản trị, không phải bot. */
+  fromStaff?: boolean;
+  attachment?: ChatAttachment;
   /** Chỉ có ở tin lỗi: nội dung cần gửi lại khi bấm "Thử lại". */
   retryText?: string;
   retryAction?: ChatAction;
@@ -62,6 +70,8 @@ export interface ChatMessage {
 interface StoredChat {
   conversationId: string;
   messages: ChatMessage[];
+  /** Mốc đã đọc tin nhân viên, do server cấp. */
+  staffCursor?: string | null;
 }
 
 interface ChatbotContextType {
@@ -76,6 +86,7 @@ interface ChatbotContextType {
   minimize: () => void;
   close: () => void;
   send: (text: string) => Promise<void>;
+  sendAttachment: (file: File, message?: string) => Promise<void>;
   /** Bấm nút trong luồng đặt tour. `label` hiện như tin của khách. */
   sendAction: (action: ChatAction, label: string, messageId: string) => Promise<void>;
   /** ChatbotHost đăng ký hàm mở trang trạng thái đơn khi khách bấm nút ở tin nhắn `booking`. */
@@ -97,6 +108,7 @@ const ChatbotContext = createContext<ChatbotContextType>({
   minimize: () => {},
   close: () => {},
   send: noop,
+  sendAttachment: noop,
   sendAction: noop,
   registerCheckoutHandler: () => {},
   retry: noop,
@@ -155,12 +167,15 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [hydratedFor, setHydratedFor] = useState("");
+  const [staffCursor, setStaffCursor] = useState<string | null>(null);
 
   // Dùng ref để `send` luôn thấy giá trị mới nhất mà không phải tạo lại hàm mỗi lần render.
   const conversationIdRef = useRef("");
   const sendingRef = useRef(false);
   const bookingHandlerRef = useRef<((b: ChatBooking) => void) | null>(null);
+  const staffCursorRef = useRef<string | null>(null);
   conversationIdRef.current = conversationId;
+  staffCursorRef.current = staffCursor;
 
   // Nạp lịch sử của đúng người dùng; đăng xuất / đổi tài khoản → xoá trạng thái trong bộ nhớ.
   useEffect(() => {
@@ -172,6 +187,7 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
     setHydratedFor("");
     setMessages([]);
     setConversationId("");
+    setStaffCursor(null);
 
     if (!userId) return;
 
@@ -186,6 +202,7 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       const kept = prune(Array.isArray(stored?.messages) ? stored!.messages : []);
       setConversationId(stored?.conversationId || uuidv4());
+      setStaffCursor(stored?.staffCursor ?? null);
       setMessages(kept.length > 0 ? kept : [greetingMessage()]);
       setHydratedFor(userId);
     })();
@@ -198,9 +215,40 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
   // Lưu lại mỗi khi tin nhắn đổi (chỉ sau khi đã nạp xong, tránh ghi đè bằng mảng rỗng).
   useEffect(() => {
     if (!userId || hydratedFor !== userId || !conversationId) return;
-    const data: StoredChat = { conversationId, messages: prune(messages) };
+    const data: StoredChat = { conversationId, messages: prune(messages), staffCursor };
     setItem(storageKey(userId), JSON.stringify(data)).catch(() => {});
-  }, [messages, conversationId, userId, hydratedFor]);
+  }, [messages, conversationId, staffCursor, userId, hydratedFor]);
+
+  // Nhận tin nhân viên trong lúc khung chat mở (kể cả thu nhỏ). Lỗi mạng thì bỏ qua, lần sau hỏi lại từ mốc cũ.
+  useEffect(() => {
+    if (!isOpen || !userId || hydratedFor !== userId) return;
+    let stopped = false;
+    let busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const res = await getStaffUpdates(staffCursorRef.current);
+        if (stopped) return;
+        staffCursorRef.current = res.cursor;
+        setStaffCursor(res.cursor);
+        if (res.items.length > 0) {
+          const staffMessages = res.items.map((item) => makeMessage({ role: "bot", text: item.text, fromStaff: true, attachment: item.attachment }));
+          setMessages((prev) => [...prev, ...staffMessages]);
+        }
+      } catch {
+        // Bỏ qua, lần sau hỏi lại.
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    const timer = setInterval(tick, STAFF_POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [isOpen, userId, hydratedFor]);
 
   const open = useCallback(() => {
     setIsOpen(true);
@@ -220,6 +268,8 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
     setIsSending(true);
     try {
       const res = await sendChatMessage(text, conversationIdRef.current, action);
+      // Nhân viên đang xử lý: bot im lặng, không vẽ bong bóng rỗng.
+      if (res.che_do === "STAFF" && !res.reply) return;
       const isLimit = LIMIT_PHRASES.some((p) => res.reply.includes(p));
       const botMsg = makeMessage({
         role: "bot",
@@ -278,6 +328,22 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
     [ask, clear],
   );
 
+  const sendAttachment = useCallback(async (file: File, message = "") => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setIsSending(true);
+    try {
+      const res = await sendChatAttachment(file, message);
+      setMessages((prev) => [...prev, makeMessage({ role: "user", text: message || `Đã gửi ${file.name}` })]);
+      if (!(res.che_do === "STAFF" && !res.reply) && res.reply) {
+        setMessages((prev) => [...prev, makeMessage({ role: "bot", text: res.reply, tours: res.tours, goiY: res.goi_y })]);
+      }
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
+    }
+  }, []);
+
   const sendAction = useCallback(
     async (action: ChatAction, label: string, messageId: string) => {
       if (sendingRef.current) return;
@@ -285,7 +351,8 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
         ...prev.map((m) => (m.id === messageId ? { ...m, answered: true } : m)),
         makeMessage({ role: "user", text: label }),
       ]);
-      await ask("", action);
+      // Gửi kèm chữ trên nút để nhân viên đọc được khách đã chọn gì trong lịch sử.
+      await ask("", { ...action, label });
     },
     [ask],
   );
@@ -318,12 +385,13 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
       minimize,
       close,
       send,
+      sendAttachment,
       sendAction,
       registerCheckoutHandler,
       retry,
       clear,
     }),
-    [messages, isOpen, isMinimized, isSending, conversationId, open, minimize, close, send, sendAction, registerCheckoutHandler, retry, clear],
+    [messages, isOpen, isMinimized, isSending, conversationId, open, minimize, close, send, sendAttachment, sendAction, registerCheckoutHandler, retry, clear],
   );
 
   return <ChatbotContext.Provider value={value}>{children}</ChatbotContext.Provider>;
