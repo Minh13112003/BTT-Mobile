@@ -169,7 +169,7 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
             background: "#D0021B",
           }}
         >
-          Xem trạng thái đơn
+          {message.language === "en" ? "View booking status" : "Xem trạng thái đơn"}
         </button>
       ) : null}
 
@@ -185,11 +185,11 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
                   </div>
                 </div>
               ) : null}
-              <ChatTourCard tour={tour} isDark={isDark} onPress={onTourPress} />
+              <ChatTourCard tour={tour} language={message.language} isDark={isDark} onPress={onTourPress} />
             </Fragment>
           ))}
           <div style={{ marginTop: 1, lineHeight: "22px", fontSize: FONT_SIZE.xxs, color: isDark ? "#8A92A6" : "#8A8E9A" }}>
-            Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour.
+            {message.language === "en" ? "Prices and availability may change. See the tour details." : "Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour."}
           </div>
         </div>
       ) : null}
@@ -211,6 +211,32 @@ function ChatChoices({
   onAction: (action: ChatAction, label: string, messageId: string) => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
+  const [guestChoice, setGuestChoice] = useState<string | null>(null);
+  const [adults, setAdults] = useState("");
+  const [children, setChildren] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const english = message.language === "en";
+  const t = (vi: string, en: string) => english ? en : vi;
+  const fieldStyle = {
+    width: "100%", minHeight: 44, borderRadius: 8, border: `1px solid ${isDark ? "#64748B" : "#D5D8E0"}`,
+    padding: 8, backgroundColor: isDark ? "#1E222B" : "#FFFFFF", color: isDark ? "#E8EAF0" : "#1A1A2E", fontSize: FONT_SIZE.xxs,
+  };
+  const chooseGuests = (id: string) => {
+    setGuestChoice(id);
+    setAdults(id === "sl:custom" ? "" : id.slice(3).split(",")[0]);
+    setChildren("");
+    setError("");
+  };
+  const submitGuests = () => {
+    const a = Number(adults), c = Number(children || 0);
+    if (!Number.isInteger(a) || !Number.isInteger(c) || a < 1 || c < 0 || a + c > 20) {
+      setError(t("Nhập ít nhất 1 người lớn, tổng tối đa 20 khách.", "Enter at least 1 adult, up to 20 guests in total."));
+      return;
+    }
+    const label = english ? `${a} adult(s)${c ? `, ${c} child(ren)` : ""}` : `${a} người lớn${c ? `, ${c} trẻ em` : ""}`;
+    onAction({ id: `sl:${a},${c},0`, note: note.trim() }, label, message.id);
+  };
   const choices = message.choices ?? [];
   const multi = !!message.multi;
   const toiDa = message.toiDa ?? 99;
@@ -230,7 +256,7 @@ function ChatChoices({
     <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, opacity: disabled ? 0.55 : 1 }}>
       {choices.map((c) => {
         const pickable = isPickable(c);
-        const on = pickable && picked.includes(c.id.replace("nguoi:", ""));
+        const on = guestChoice === c.id || (pickable && picked.includes(c.id.replace("nguoi:", "")));
         const primary = c.id === "xn:dong_y";
         return (
           <button
@@ -238,7 +264,7 @@ function ChatChoices({
             disabled={disabled}
             role={pickable ? "checkbox" : "button"}
             aria-checked={pickable ? on : undefined}
-            onClick={() => (pickable ? toggle(c) : onAction({ id: c.id }, c.label, message.id))}
+            onClick={() => (pickable ? toggle(c) : c.id.startsWith("sl:") ? chooseGuests(c.id) : onAction({ id: c.id }, c.label, message.id))}
             className="flex items-center text-left font-bold"
             style={{
               minHeight: 44,
@@ -270,6 +296,19 @@ function ChatChoices({
           </button>
         );
       })}
+      {guestChoice && !disabled ? (
+        <form onSubmit={(e) => { e.preventDefault(); submitGuests(); }} style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 14, backgroundColor: isDark ? "#2A2E38" : "#FFFFFF" }}>
+          {guestChoice === "sl:custom" ? <>
+            <label>{t("Người lớn", "Adults")}<input value={adults} onChange={(e) => setAdults(e.target.value)} required min={1} max={20} type="number" inputMode="numeric" style={fieldStyle} /></label>
+            <label>{t("Trẻ em", "Children")}<input value={children} onChange={(e) => setChildren(e.target.value)} placeholder="0" min={0} max={19} type="number" inputMode="numeric" style={fieldStyle} /></label>
+          </> : null}
+          <label>{t("Lưu ý (không bắt buộc)", "Notes (optional)")}
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Ví dụ: người cao tuổi, bé sơ sinh...", "E.g. elderly travellers, infants...")} maxLength={300} rows={2} style={fieldStyle} />
+          </label>
+          {error ? <span role="alert" style={{ color: brand }}>{error}</span> : null}
+          <button type="submit" style={{ minHeight: 44, borderRadius: 12, backgroundColor: "#D0021B", color: "#FFFFFF", fontWeight: 700 }}>{t("Tiếp tục", "Continue")}</button>
+        </form>
+      ) : null}
       {multi ? (
         <button
           disabled={disabled || picked.length === 0}

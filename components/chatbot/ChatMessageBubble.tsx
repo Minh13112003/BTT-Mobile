@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { Fragment, useState } from "react";
-import { Image, Linking, Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Image, Linking, Modal, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import ChatTourCard from "@/components/chatbot/ChatTourCard";
 import { FONT_SIZE } from "@/constants/typography";
 import type { ChatMessage } from "@/context/Chatbot_Context";
@@ -204,7 +204,7 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
             backgroundColor: "#D0021B",
           }}
         >
-          <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "800", color: "#FFFFFF" }}>Xem trạng thái đơn</Text>
+          <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "800", color: "#FFFFFF" }}>{message.language === "en" ? "View booking status" : "Xem trạng thái đơn"}</Text>
         </TouchableOpacity>
       ) : null}
 
@@ -222,19 +222,20 @@ export default function ChatMessageBubble({ message, isDark, onTourPress, onRetr
               ) : null}
               <ChatTourCard
                 tour={tour}
+                language={message.language}
                 isDark={isDark}
                 onPress={onTourPress}
                 bookingDisabled={!canAct || !!message.answered}
                 onBook={(selectedTour) => onAction(
                   { id: `tour:${selectedTour.tour_key}` },
-                  `Tôi muốn đặt tour ${selectedTour.ten}`,
+                  message.language === "en" ? `Book tour ${selectedTour.ten}` : `Tôi muốn đặt tour ${selectedTour.ten}`,
                   message.id,
                 )}
               />
             </Fragment>
           ))}
           <Text style={{ marginTop: 1, fontSize: FONT_SIZE.xxs, lineHeight: 22, color: isDark ? "#8A92A6" : "#8A8E9A" }}>
-            Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour.
+            {message.language === "en" ? "Prices and availability may change. See the tour details." : "Giá và chỗ còn lại có thể thay đổi, xem chi tiết trong tour."}
           </Text>
         </View>
       ) : null}
@@ -255,6 +256,33 @@ function ChatChoices({
   onAction: (action: ChatAction, label: string, messageId: string) => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
+  const [guestChoice, setGuestChoice] = useState<string | null>(null);
+  const [adults, setAdults] = useState("");
+  const [children, setChildren] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const english = message.language === "en";
+  const t = (vi: string, en: string) => english ? en : vi;
+  const fieldStyle = {
+    minHeight: 44, borderRadius: 8, borderWidth: 1, paddingHorizontal: 10,
+    borderColor: isDark ? "#64748B" : "#D5D8E0", color: isDark ? "#E8EAF0" : "#1A1A2E",
+    backgroundColor: isDark ? "#1E222B" : "#FFFFFF", fontSize: FONT_SIZE.xxs,
+  };
+  const chooseGuests = (id: string) => {
+    setGuestChoice(id);
+    setAdults(id === "sl:custom" ? "" : id.slice(3).split(",")[0]);
+    setChildren("");
+    setError("");
+  };
+  const submitGuests = () => {
+    const a = Number(adults), c = Number(children || 0);
+    if (!Number.isInteger(a) || !Number.isInteger(c) || a < 1 || c < 0 || a + c > 20) {
+      setError(t("Nhập ít nhất 1 người lớn, tổng tối đa 20 khách.", "Enter at least 1 adult, up to 20 guests in total."));
+      return;
+    }
+    const label = english ? `${a} adult(s)${c ? `, ${c} child(ren)` : ""}` : `${a} người lớn${c ? `, ${c} trẻ em` : ""}`;
+    onAction({ id: `sl:${a},${c},0`, note: note.trim() }, label, message.id);
+  };
   const choices = message.choices ?? [];
   const multi = !!message.multi;
   const toiDa = message.toiDa ?? 99;
@@ -274,7 +302,7 @@ function ChatChoices({
     <View style={{ gap: 8, marginTop: 10, opacity: disabled ? 0.55 : 1 }}>
       {choices.map((c) => {
         const pickable = isPickable(c);
-        const on = pickable && picked.includes(c.id.replace("nguoi:", ""));
+        const on = guestChoice === c.id || (pickable && picked.includes(c.id.replace("nguoi:", "")));
         const primary = c.id === "xn:dong_y";
         return (
           <TouchableOpacity
@@ -283,7 +311,7 @@ function ChatChoices({
             activeOpacity={0.8}
             accessibilityRole={pickable ? "checkbox" : "button"}
             accessibilityState={pickable ? { checked: on, disabled } : { disabled }}
-            onPress={() => (pickable ? toggle(c) : onAction({ id: c.id }, c.label, message.id))}
+            onPress={() => (pickable ? toggle(c) : c.id.startsWith("sl:") ? chooseGuests(c.id) : onAction({ id: c.id }, c.label, message.id))}
             style={{
               minHeight: 44,
               paddingHorizontal: 14,
@@ -313,6 +341,22 @@ function ChatChoices({
           </TouchableOpacity>
         );
       })}
+      {guestChoice && !disabled ? (
+        <View style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: isDark ? "#2A2E38" : "#FFFFFF" }}>
+          {guestChoice === "sl:custom" ? <>
+            <Text style={{ fontSize: FONT_SIZE.xxs, color: fieldStyle.color }}>{t("Người lớn", "Adults")}</Text>
+            <TextInput value={adults} onChangeText={setAdults} keyboardType="number-pad" maxLength={2} style={fieldStyle} accessibilityLabel={t("Người lớn", "Adults")} />
+            <Text style={{ fontSize: FONT_SIZE.xxs, color: fieldStyle.color }}>{t("Trẻ em", "Children")}</Text>
+            <TextInput value={children} onChangeText={setChildren} placeholder="0" placeholderTextColor="#8A92A6" keyboardType="number-pad" maxLength={2} style={fieldStyle} accessibilityLabel={t("Trẻ em", "Children")} />
+          </> : null}
+          <Text style={{ fontSize: FONT_SIZE.xxs, color: fieldStyle.color }}>{t("Lưu ý (không bắt buộc)", "Notes (optional)")}</Text>
+          <TextInput value={note} onChangeText={setNote} placeholder={t("Ví dụ: người cao tuổi, bé sơ sinh...", "E.g. elderly travellers, infants...")} placeholderTextColor="#8A92A6" maxLength={300} multiline style={[fieldStyle, { minHeight: 70, paddingVertical: 8, textAlignVertical: "top" }]} />
+          {error ? <Text style={{ color: brand, fontSize: FONT_SIZE.xxs }}>{error}</Text> : null}
+          <TouchableOpacity onPress={submitGuests} accessibilityRole="button" style={{ minHeight: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#D0021B" }}>
+            <Text style={{ fontSize: FONT_SIZE.xxs, fontWeight: "700", color: "#FFFFFF" }}>{t("Tiếp tục", "Continue")}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {multi ? (
         <TouchableOpacity
           disabled={disabled || picked.length === 0}

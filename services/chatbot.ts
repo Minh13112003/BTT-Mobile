@@ -41,6 +41,7 @@ export interface ChatAction {
   id: string;
   values?: string[];
   label?: string;
+  note?: string;
 }
 
 /** Chatbot đã đặt tour xong ngay trong khung chat; app chỉ mở trang trạng thái đơn. */
@@ -50,6 +51,7 @@ export interface ChatBooking {
 }
 
 export interface ChatReply {
+  language?: "vi" | "en";
   reply: string;
   tours: ChatTour[];
   goi_y: string[];
@@ -144,6 +146,7 @@ export async function sendChatMessage(
     const data = res.data;
     return {
       reply: data.reply ?? "",
+      language: data.language,
       tours: Array.isArray(data.tours) ? data.tours : [],
       goi_y: Array.isArray(data.goi_y) ? data.goi_y : [],
       handoff: data.handoff,

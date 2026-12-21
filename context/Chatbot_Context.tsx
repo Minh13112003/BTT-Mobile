@@ -55,6 +55,7 @@ export interface ChatMessage {
   handoff?: ChatHandoff;
   /** Nút bấm của luồng đặt tour; `answered` = khách đã bấm (các nút bị khoá). */
   choices?: ChatChoice[];
+  language?: "vi" | "en";
   multi?: boolean;
   toiDa?: number;
   answered?: boolean;
@@ -280,6 +281,7 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
         goiY: res.goi_y,
         handoff: res.handoff,
         choices: res.choices,
+        language: res.language,
         multi: res.multi,
         toiDa: res.toi_da,
         booking: res.booking,
@@ -350,7 +352,7 @@ export function ChatbotProvider({ children }: { children: React.ReactNode }) {
       if (sendingRef.current) return;
       setMessages((prev) => [
         ...prev.map((m) => (m.id === messageId ? { ...m, answered: true } : m)),
-        makeMessage({ role: "user", text: label }),
+        makeMessage({ role: "user", text: label + (action.note ? `\n${label.includes("adult") ? "Notes" : "Lưu ý"}: ${action.note}` : "") }),
       ]);
       // Gửi kèm chữ trên nút để nhân viên đọc được khách đã chọn gì trong lịch sử.
       await ask("", { ...action, label });

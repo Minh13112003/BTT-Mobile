@@ -18,6 +18,12 @@ alwaysApply: false
   import { getBookingById } from "@/services/booking";
   ```
 
+## API chatbot đặt tour (RN và Mini App)
+
+- `ChatReply.language` là `en` nếu bot trả lời tiếng Anh, mặc định `vi`; giữ trường này trong tin nhắn để render thẻ tour, nút và form đúng ngôn ngữ.
+- Bước số khách nhận các lựa chọn `sl:1,0,0` đến `sl:3,0,0` và `sl:custom`. Form gửi `sl:<adults>,<children>,0`, trẻ em bỏ trống mặc định 0, `action.note` tối đa 300 ký tự (tuỳ chọn sau cả nút nhanh lẫn tùy chọn). `action.label` dùng để trang quản trị hiện đúng lựa chọn.
+- Bé sơ sinh hoặc yêu cầu đặc biệt ghi trong lưu ý để nhân viên xác nhận lại; số và giá tạm tính theo số khách khai báo.
+
 ## Cấu trúc services/
 
 ```

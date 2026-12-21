@@ -25,20 +25,23 @@ export function formatChatDuration(days: number): string {
 export default function ChatTourCard({
   tour,
   isDark,
+  language,
   onPress,
 }: {
   tour: ChatTour;
   isDark: boolean;
+  language?: "vi" | "en";
   onPress: (tour: ChatTour) => void;
 }) {
+  const english = language === "en";
   const date = firstDepartureDate(tour.ngay_khoi_hanh);
-  const duration = formatChatDuration(tour.so_ngay);
+  const duration = english && tour.so_ngay > 0 ? `${tour.so_ngay} days ${Math.max(tour.so_ngay - 1, 0)} nights` : formatChatDuration(tour.so_ngay);
   // Một dòng không đủ chỗ cho cả thời lượng lẫn ngày → ưu tiên ngày, thời lượng rút gọn đặt trên ảnh.
-  const meta = date ? `Khởi hành ${toDisplayDate(date)}` : duration;
-  const durationBadge = date && duration ? `${tour.so_ngay}N${tour.so_ngay - 1}Đ` : "";
+  const meta = date ? `${english ? "Departure" : "Khởi hành"} ${toDisplayDate(date)}` : duration;
+  const durationBadge = date && duration ? `${tour.so_ngay}${english ? "D" : "N"}${tour.so_ngay - 1}${english ? "N" : "Đ"}` : "";
   const seats = tour.so_cho_con;
   const lowSeats = seats <= 5;
-  const seatText = seats <= 0 ? "Hết chỗ" : `Còn ${seats} chỗ`;
+  const seatText = english ? (seats <= 0 ? "Sold out" : `${seats} seats left`) : (seats <= 0 ? "Hết chỗ" : `Còn ${seats} chỗ`);
 
   return (
     <button
@@ -120,7 +123,7 @@ export default function ChatTourCard({
         ) : null}
         <span className="flex items-center flex-wrap" style={{ gap: 8 }}>
           <span className="font-black" style={{ fontSize: FONT_SIZE.xxs, color: isDark ? "#FF8A93" : "#C00119" }}>
-            {formatPrice(tour.gia)}
+            {english ? (tour.gia == null ? "Contact us" : `${tour.gia.toLocaleString("en-US")} VND`) : formatPrice(tour.gia)}
           </span>
           <span
             className="font-bold"
