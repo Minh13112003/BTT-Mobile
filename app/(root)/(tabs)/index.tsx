@@ -1,3 +1,4 @@
+import { appearanceImage, useMobileAppearance } from "@/hooks/useMobileAppearance";
 import { CollapsingHeader } from "@/components/CollapsingHeader";
 import { Footer } from "@/components/Footer";
 import AppLoadingScreen from "@/components/AppLoadingScreen";
@@ -47,6 +48,8 @@ export default function HomeScreen() {
   const palette = getPalette(isDark);
 
   const { sections, loading, refreshing, onRefresh } = useHomeTours();
+  const { appearance, refresh: refreshAppearance } = useMobileAppearance();
+  const openCategory = (categoryId: number, label: string) => router.push({ pathname: "/(root)/mobile-category" as any, params: { categoryId: String(categoryId), label } });
   const onScroll = useHideOnScroll();
 
   const scrollViewRef = useRef<ScrollViewInstance>(null);
@@ -221,7 +224,7 @@ export default function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: palette.screenBg }}>
       {/* Màu vùng status bar do <CollapsingHeader> tự phủ backdrop — RN edge-to-edge không còn hỗ trợ StatusBar backgroundColor */}
       <StatusBar style="light" />
-      <CollapsingHeader title="BENTHANH TOURIST" showActions={true} guideTab="home" />
+      <CollapsingHeader title="BENTHANH TOURIST" showActions={true} guideTab="home" logoUrl={appearance.logo ? appearanceImage(appearance.logo) : undefined} />
 
       <LinearGradient colors={gradientColors} style={{ flex: 1 }}>
         <ScrollView
@@ -238,7 +241,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={onRefresh}
+              onRefresh={() => { void refreshAppearance(); void onRefresh(); }}
               tintColor={palette.spinner}
             />
           }
@@ -546,7 +549,7 @@ export default function HomeScreen() {
               }}
               scrollEventThrottle={16}
             >
-              {[
+              {([ ...appearance.categories.map(tile => ({ mode: "category:" + tile.categoryId, label: tile.label, image: { uri: appearanceImage(tile.image) } })), ...(appearance.customCategories ? [] : [
                 {
                   mode: "tour_of_the_year_2026",
                   label: "TOUR OF THE\nYEAR 2026",
@@ -577,11 +580,11 @@ export default function HomeScreen() {
                   label: "TOUR\nĐỘC LẠ",
                   image: require("@/assets/images/tour_doc_la.webp"),
                 },
-              ].map((item) => (
+              ])]).map((item, index) => (
                  <TouchableOpacity
-                  key={item.mode}
+                  key={item.mode + ":" + index}
                   activeOpacity={0.8}
-                  onPress={() => openSearch({ mode: item.mode })}
+                  onPress={() => item.mode.startsWith("category:") ? openCategory(Number(item.mode.slice(9)), item.label) : openSearch({ mode: item.mode })}
                   style={{ alignItems: "center", width: 100 }}
                 >
                   <View
@@ -633,6 +636,11 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          {!!appearance.banners.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingTop: 20 }}>
+            {appearance.banners.map((banner, index) => <TouchableOpacity key={index} accessibilityLabel={banner.label} onPress={() => openCategory(banner.categoryId, banner.label)}>
+              <Image source={{ uri: appearanceImage(banner.image) }} style={{ width: 300, height: 150, borderRadius: 14 }} resizeMode="cover" />
+            </TouchableOpacity>)}
+          </ScrollView>}
           {/* SECTION: TOUR HOT NHẤT — carousel tự động 5s */}
           <View className="mt-9">
             <SectionRow

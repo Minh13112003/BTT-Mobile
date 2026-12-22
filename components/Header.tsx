@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface HeaderProps {
+  logoUrl?: string;
   title?: string;
   showActions?: boolean;
   /** When false, skips the top safe-area inset (the parent already provides it). */
@@ -33,6 +34,7 @@ export default function Header({
   showBackButton = false,
   onBackPress,
   guideTab,
+  logoUrl,
 }: HeaderProps) {
   const bellRef = useGuideTarget(guideTab ? `${guideTab}.bell` : null);
   const { theme } = useTheme();
@@ -40,6 +42,7 @@ export default function Header({
   const palette = getPalette(isDark);
   const { unreadCount } = useNotification();
   const router = useRouter();
+  const [failedLogo, setFailedLogo] = React.useState<string>();
 
   const Wrapper = safeArea ? SafeAreaView : View;
 
@@ -73,7 +76,8 @@ export default function Header({
               style={{ flexDirection: "row", alignItems: "center" }}
             >
               <Image
-                source={require("../assets/images/Logo_BTT-trimmed.png")}
+                source={logoUrl && failedLogo !== logoUrl ? { uri: logoUrl } : require("../assets/images/Logo_BTT-trimmed.png")}
+                onError={() => setFailedLogo(logoUrl)}
                 style={{
                   width: 157,
                   height: 58,

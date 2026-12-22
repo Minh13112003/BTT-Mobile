@@ -7,7 +7,7 @@ const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL ||
   "https://default-api.com";
 /** Mọi API của app nằm dưới /api/v1/app (tách khỏi API nhân viên). */
-const APP_API = `${API_BASE_URL}/api/v1/app`;
+export const APP_API = `${API_BASE_URL}/api/v1/app`;
 
 //Auth APIs
 export const URL_Login = `${APP_API}/auth/login`;

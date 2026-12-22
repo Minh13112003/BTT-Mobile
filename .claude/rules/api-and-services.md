@@ -153,3 +153,7 @@ useEffect(() => {
 - Thư mục: `D:\E-Commerce\Backend\e-commerce`
 - Module chính: `users`, `bookings`, `tours`, `departures`, `notifications`, `vouchers`, `news`, `travel-tips`, `feedbacks`, `referral`
 - API prefix: `/api/v1/...`
+
+## Giao diện Mobile động (2026-12-21)
+- Trang chủ đọc cấu hình đã xuất bản từ GET /api/v1/app/appearance qua useMobileAppearance; tải lại khi focus, app trở lại foreground, kéo để làm mới. Logo mặc định và danh mục cũ là dự phòng.
+- Danh mục động mở mobile-category theo hash website, dùng getToursByCategoryMapped và TourCard. Banner mở cùng danh mục. Zalo Mini App không áp dụng theo yêu cầu chủ dự án.

@@ -55,10 +55,12 @@ export function CollapsingHeader({
   title,
   showActions = true,
   guideTab,
+  logoUrl,
 }: {
   title?: string;
   showActions?: boolean;
   guideTab?: GuideTab;
+  logoUrl?: string;
 }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -74,7 +76,7 @@ export function CollapsingHeader({
         }}
       />
       <Collapsible>
-        <Header title={title} showActions={showActions} safeArea={false} guideTab={guideTab} />
+        <Header title={title} showActions={showActions} safeArea={false} guideTab={guideTab} logoUrl={logoUrl} />
       </Collapsible>
     </View>
   );
