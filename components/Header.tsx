@@ -1,3 +1,4 @@
+import { Image as CachedImage } from "expo-image";
 import GuideHelpButton from "@/components/guide/GuideHelpButton";
 import { GuideTab } from "@/constants/guideSteps";
 import { useGuideTarget } from "@/context/Guide_Context";
@@ -8,7 +9,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
-  Image,
   Text,
   TouchableOpacity,
   View,
@@ -75,7 +75,8 @@ export default function Header({
               onPress={() => router.replace("/(root)/(tabs)" as any)}
               style={{ flexDirection: "row", alignItems: "center" }}
             >
-              <Image
+              <CachedImage
+                cachePolicy="memory-disk"
                 source={logoUrl && failedLogo !== logoUrl ? { uri: logoUrl } : require("../assets/images/Logo_BTT-trimmed.png")}
                 onError={() => setFailedLogo(logoUrl)}
                 style={{
@@ -86,7 +87,7 @@ export default function Header({
                   shadowRadius: 2,
                   shadowOffset: { width: 0, height: 1 },
                 }}
-                resizeMode="contain"
+                contentFit="contain"
                 accessibilityLabel="BenThanh Tourist - journey to your heart"
               />
             </TouchableOpacity>

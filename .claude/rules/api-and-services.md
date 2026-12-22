@@ -157,3 +157,7 @@ useEffect(() => {
 ## Giao diện Mobile động (2026-12-21)
 - Trang chủ đọc cấu hình đã xuất bản từ GET /api/v1/app/appearance qua useMobileAppearance; tải lại khi focus, app trở lại foreground, kéo để làm mới. Logo mặc định và danh mục cũ là dự phòng.
 - Danh mục động mở mobile-category theo hash website, dùng getToursByCategoryMapped và TourCard. Banner mở cùng danh mục. Zalo Mini App không áp dụng theo yêu cầu chủ dự án.
+
+- Danh mục gốc được quản trị trực tiếp bằng sourceMode và ảnh builtin (dùng đúng require asset của Mobile). Tour thêm thủ công có tên/mã/link, hiển thị cùng tour lấy từ website, bấm mở trang tour qua Expo WebBrowser.
+
+- Tour chọn từ API qua Admin có tourKey; danh mục tải chi tiết tour theo key và dùng TourCard, chống trùng với danh mục website. Các tour cũ chỉ có link vẫn mở website. Logo/biểu tượng/banner động dùng expo-image cachePolicy memory-disk.

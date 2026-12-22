@@ -1,4 +1,5 @@
-import { appearanceImage, useMobileAppearance } from "@/hooks/useMobileAppearance";
+import { Image as CachedImage } from "expo-image";
+import { appearanceImage, appearanceSource, useMobileAppearance, type AppearanceTile } from "@/hooks/useMobileAppearance";
 import { CollapsingHeader } from "@/components/CollapsingHeader";
 import { Footer } from "@/components/Footer";
 import AppLoadingScreen from "@/components/AppLoadingScreen";
@@ -49,7 +50,10 @@ export default function HomeScreen() {
 
   const { sections, loading, refreshing, onRefresh } = useHomeTours();
   const { appearance, refresh: refreshAppearance } = useMobileAppearance();
-  const openCategory = (categoryId: number, label: string) => router.push({ pathname: "/(root)/mobile-category" as any, params: { categoryId: String(categoryId), label } });
+  const openCategory = (tile: AppearanceTile) => router.push({
+    pathname: "/(root)/mobile-category" as any,
+    params: { categoryId: String(tile.categoryId), label: tile.label, sourceMode: tile.sourceMode ?? "", tours: JSON.stringify(tile.tours ?? []) },
+  });
   const onScroll = useHideOnScroll();
 
   const scrollViewRef = useRef<ScrollViewInstance>(null);
@@ -549,7 +553,7 @@ export default function HomeScreen() {
               }}
               scrollEventThrottle={16}
             >
-              {([ ...appearance.categories.map(tile => ({ mode: "category:" + tile.categoryId, label: tile.label, image: { uri: appearanceImage(tile.image) } })), ...(appearance.customCategories ? [] : [
+              {([ ...appearance.categories.map((tile, index) => ({ mode: "category:" + index, label: tile.label, image: appearanceSource(tile.image) })), ...(appearance.customCategories ? [] : [
                 {
                   mode: "tour_of_the_year_2026",
                   label: "TOUR OF THE\nYEAR 2026",
@@ -584,7 +588,7 @@ export default function HomeScreen() {
                  <TouchableOpacity
                   key={item.mode + ":" + index}
                   activeOpacity={0.8}
-                  onPress={() => item.mode.startsWith("category:") ? openCategory(Number(item.mode.slice(9)), item.label) : openSearch({ mode: item.mode })}
+                  onPress={() => item.mode.startsWith("category:") ? openCategory(appearance.categories[Number(item.mode.slice(9))]) : openSearch({ mode: item.mode })}
                   style={{ alignItems: "center", width: 100 }}
                 >
                   <View
@@ -601,10 +605,11 @@ export default function HomeScreen() {
                       ...getShadow(isDark, "sm"),
                     }}
                   >
-                    <Image
+                    <CachedImage
+                      cachePolicy="memory-disk"
                       source={item.image}
                       style={{ width: 74, height: 74 }}
-                      resizeMode="contain"
+                      contentFit="contain"
                     />
                   </View>
                   <Text
@@ -637,8 +642,8 @@ export default function HomeScreen() {
           </View>
 
           {!!appearance.banners.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingTop: 20 }}>
-            {appearance.banners.map((banner, index) => <TouchableOpacity key={index} accessibilityLabel={banner.label} onPress={() => openCategory(banner.categoryId, banner.label)}>
-              <Image source={{ uri: appearanceImage(banner.image) }} style={{ width: 300, height: 150, borderRadius: 14 }} resizeMode="cover" />
+            {appearance.banners.map((banner, index) => <TouchableOpacity key={index} accessibilityLabel={banner.label} onPress={() => openCategory(banner)}>
+              <CachedImage source={appearanceSource(banner.image)} cachePolicy="memory-disk" style={{ width: 300, height: 150, borderRadius: 14 }} contentFit="cover" />
             </TouchableOpacity>)}
           </ScrollView>}
           {/* SECTION: TOUR HOT NHẤT — carousel tự động 5s */}
